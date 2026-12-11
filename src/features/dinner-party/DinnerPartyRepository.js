@@ -162,6 +162,45 @@ export class DinnerPartyRepository {
     }
   }
 
+  async performGuestAction(action, params, revision) {
+    const { data, error } = await this.client.rpc(
+      'perform_christmas_dinner_guest_action',
+      {
+        p_action: action,
+        p_guest: params.guest ?? null,
+        p_question_id: params.questionId ?? null,
+        p_question_text: params.questionText ?? null,
+        p_prize_number: params.prizeNumber ?? null,
+        p_expected_revision: revision,
+      },
+    )
+
+    if (error) {
+      if (
+        error.code === 'PGRST202' ||
+        /could not find the function .*perform_christmas_dinner_guest_action.*schema cache/i.test(
+          error.message || '',
+        )
+      ) {
+        throw new Error(
+          'Akses guest Supabase belum tersedia. Jalankan migration 20261211000007_guest_session_actions.sql.',
+        )
+      }
+      throw error
+    }
+
+    const row = Array.isArray(data) ? data[0] : null
+    if (!row) throw new SessionConflictError()
+    if (!row.state || !Number.isSafeInteger(row.revision)) {
+      throw new Error('Supabase tidak mengembalikan state guest yang valid.')
+    }
+
+    return {
+      session: new DinnerPartySession(row.state),
+      revision: row.revision,
+    }
+  }
+
   watchShared(onSession, onStatus) {
     const channel = this.client
       .channel('christmas-dinner-session')

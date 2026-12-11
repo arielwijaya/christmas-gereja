@@ -189,10 +189,8 @@ export function PageHeader({
 export function SessionControls({
   session,
   canManage,
-  canClearCloudHistory,
   onRandomGuest,
   onReset,
-  onClearHistory,
   onAddGuest,
   onRenameGuest,
   onRemoveGuest,
@@ -202,7 +200,7 @@ export function SessionControls({
 }) {
   const [manageOpen, setManageOpen] = useState(false)
   const [adminMenuOpen, setAdminMenuOpen] = useState(false)
-  const [clearHistoryOpen, setClearHistoryOpen] = useState(false)
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
 
   return (
     <PaperCard className="flex flex-col gap-3 p-4 sm:p-5">
@@ -284,7 +282,7 @@ export function SessionControls({
                     className="w-full rounded-md px-3 py-2 text-left text-sm text-[#5e564a] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#264438]"
                     onClick={() => {
                       setAdminMenuOpen(false)
-                      onReset()
+                      setResetConfirmOpen(true)
                     }}
                   >
                     Reset Sesi
@@ -299,18 +297,6 @@ export function SessionControls({
                   >
                     Kelola Peserta &amp; Hadiah
                   </button>
-                  {canClearCloudHistory && (
-                    <button
-                      type="button"
-                      className="w-full rounded-md px-3 py-2 text-left text-sm text-[#9e3535] transition hover:bg-[#f8ece8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e3535]"
-                      onClick={() => {
-                        setAdminMenuOpen(false)
-                        setClearHistoryOpen(true)
-                      }}
-                    >
-                      Hapus Riwayat Undian
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -330,15 +316,15 @@ export function SessionControls({
           onRemovePrizeNumber={onRemovePrizeNumber}
         />
       )}
-      {clearHistoryOpen && (
+      {resetConfirmOpen && (
         <AdminConfirmDialog
-          title="Hapus riwayat undian?"
-          description="Riwayat tamu, pertanyaan terpakai, dan nomor hadiah terpakai akan dihapus dari Supabase. Daftar peserta dan nomor hadiah tetap tersimpan."
-          confirmLabel="Hapus Riwayat"
-          onCancel={() => setClearHistoryOpen(false)}
+          title="Reset sesi?"
+          description="Riwayat undian, pertanyaan terpakai, dan pilihan peserta akan direset. Daftar peserta dan nomor hadiah tetap tersimpan."
+          confirmLabel="Reset Sesi"
+          onCancel={() => setResetConfirmOpen(false)}
           onConfirm={() => {
-            setClearHistoryOpen(false)
-            onClearHistory()
+            setResetConfirmOpen(false)
+            onReset()
           }}
         />
       )}
@@ -882,7 +868,7 @@ export function AdminAccess({
   )
 }
 
-export function GuestSelector({ session, canManage, onSelectGuest }) {
+export function GuestSelector({ session, canSelect, onSelectGuest }) {
   return (
     <PaperCard className="p-5 sm:p-6">
       <div className="mb-3.5 flex items-center justify-between gap-2">
@@ -902,7 +888,7 @@ export function GuestSelector({ session, canManage, onSelectGuest }) {
               key={name}
               type="button"
               onClick={() => onSelectGuest(name)}
-              disabled={!canManage}
+              disabled={!canSelect}
               className={`flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-md border px-2 py-2.5 text-left text-xs transition sm:gap-2 sm:px-3 sm:text-sm ${
                 isSelected
                   ? 'border-[#264438] bg-[#264438] font-medium text-[#fbf8f1] shadow-sm'
@@ -939,7 +925,8 @@ export function ActiveTurnCard({
   shuffling,
   prizePreview,
   questionRevealKey,
-  canManage,
+  canDrawQuestion,
+  canDrawPrize,
   currentYear,
   onDrawQuestion,
   onCompleteTurn,
@@ -1020,7 +1007,7 @@ export function ActiveTurnCard({
             <ActionButton
               variant="question"
               onClick={onDrawQuestion}
-              disabled={!canManage || !selectedGuest || shuffling !== null}
+              disabled={!canDrawQuestion || !selectedGuest || shuffling !== null}
             >
               ✦ Acak Pertanyaan
             </ActionButton>
@@ -1028,7 +1015,7 @@ export function ActiveTurnCard({
               <ActionButton
                 variant="prize"
                 onClick={onCompleteTurn}
-                disabled={!canManage || shuffling !== null}
+                disabled={!canDrawPrize || shuffling !== null}
               >
                 🎁 Selesai Jawab &amp; Undi Hadiah
               </ActionButton>

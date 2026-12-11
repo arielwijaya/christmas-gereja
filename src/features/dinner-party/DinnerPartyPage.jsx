@@ -8,6 +8,7 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
     sharedLoaded,
     cloudConfigured,
     canManage,
+    canPlay,
     syncStatus,
     syncError,
     authUser,
@@ -26,7 +27,6 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
     drawPrizeForGuest,
     chooseRandomGuest,
     resetSession,
-    clearHistory,
     addGuest,
     renameGuest,
     removeGuest,
@@ -114,10 +114,8 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
           <SessionControls
             session={session}
             canManage={canManage}
-            canClearCloudHistory={cloudConfigured && isAdmin}
             onRandomGuest={chooseRandomGuest}
             onReset={resetSession}
-            onClearHistory={clearHistory}
             onAddGuest={addGuest}
             onRenameGuest={renameGuest}
             onRemoveGuest={removeGuest}
@@ -125,7 +123,7 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
             onUpdatePrizeNumber={updatePrizeNumber}
             onRemovePrizeNumber={removePrizeNumber}
           />
-          <GuestSelector session={session} canManage={canManage} onSelectGuest={selectGuest} />
+          <GuestSelector session={session} canSelect={canPlay} onSelectGuest={selectGuest} />
           <ActiveTurnCard
             selectedGuest={selectedGuest}
             question={session.currentQuestion}
@@ -134,7 +132,8 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
             shuffling={shuffling}
             prizePreview={prizePreview}
             questionRevealKey={questionRevealKey}
-            canManage={canManage}
+            canDrawQuestion={canPlay}
+            canDrawPrize={canPlay}
             currentYear={currentYear}
             onDrawQuestion={drawRandomQuestion}
             onCompleteTurn={drawPrizeForGuest}

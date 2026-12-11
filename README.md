@@ -25,7 +25,8 @@ variables; never use a secret/service-role key here.
    `supabase/migrations/20261211000003_relational_dinner_data.sql`, then
    `supabase/migrations/20261211000004_fix_reset_delete_guard.sql`, then
    `supabase/migrations/20261211000005_restore_guest_and_prize_list.sql`, then
-   `supabase/migrations/20261211000006_atomic_reset_dinner_session.sql`. The
+   `supabase/migrations/20261211000006_atomic_reset_dinner_session.sql`, then
+   `supabase/migrations/20261211000007_guest_session_actions.sql`. The
    first four migrations do not seed participants or prize numbers. The third
    safely recreates an empty session if its row is missing; if the row and its
    history were deleted, it cannot recover that deleted history. The fourth
@@ -35,11 +36,13 @@ variables; never use a secret/service-role key here.
    14-person list from the earlier project version and prize numbers 1–14,
    adding only records that are not already present. The seventh gives reset a
    dedicated transaction that clears draw history while preserving managed
-   lists and updates the session snapshot. If the first four
-   migrations were already applied, run the fifth and sixth migrations in
-   order. If the first five were already applied, run only the sixth and
-   seventh migrations in order. If the first six were applied, run only the
-   seventh migration.
+   lists and updates the session snapshot. The eighth adds a restricted,
+   revision-checked RPC for guest selection, question draws, and prize draws;
+   guests still cannot manage lists, choose a random participant, or reset the
+   session. If the first four migrations were already applied, run migrations
+   five through eight in order. If the first five were applied, run migrations
+   six through eight. If the first six were applied, run migrations seven and
+   eight. If the first seven were applied, run only the eighth migration.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 
@@ -56,15 +59,19 @@ variables; never use a secret/service-role key here.
 5. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for every
    deployment environment, then redeploy.
 
-Visitors can read the shared session and receive realtime updates. Only users
-listed in `christmas_dinner_admins` can update it. Updates use a database
-revision check so simultaneous admin edits do not silently overwrite each
-other. The app does not need or use a service-role key.
+Visitors can read the shared session and receive realtime updates. Guests can
+select a participant, draw a question, and complete a turn through a restricted
+database RPC. Only users listed in `christmas_dinner_admins` can manage
+participants or prize numbers, choose a random participant, and reset the
+session. Guest actions and admin updates use database revision checks so
+simultaneous activity does not silently overwrite newer state. Direct writes
+to the shared tables remain restricted. The app does not need or use a
+service-role key.
 
 Admins can add, rename, and remove participants, and add, edit, or remove
-unused prize numbers from **Kelola Peserta & Hadiah**. Changes to the
-participants, prize numbers, question rotation, and completion history follow
-the same RLS and realtime rules.
+unused prize numbers from **Kelola Peserta & Hadiah**. Guest selection, question
+rotation, and completion history are written by the restricted RPC and
+broadcast through realtime; direct table writes remain admin-only.
 The Supabase tables `christmas_dinner_guests`,
 `christmas_dinner_prize_numbers`, `christmas_dinner_used_questions`,
 `christmas_dinner_used_prizes`, and `christmas_dinner_completed_guests` store
@@ -73,12 +80,12 @@ maintained compatibility snapshot; database functions keep it synchronized.
 Questions remain in `src/features/dinner-party/data.js`: each question appears
 once per rotation, and the next draw starts a fresh rotation after every
 question has appeared. Resetting the session clears draw/history state but
-keeps the managed lists. Admins can also use **Hapus Riwayat Undian** to remove
-completed draws and used-question/prize records from Supabase without deleting
-participants or prize numbers; the action requires confirmation. Both actions
-are grouped in the **Fitur Admin** dropdown, use a revision-checked database
-RPC, and update the UI only after the operation succeeds. Conflicts load the
-latest shared session instead of leaving an unsaved reset visible.
+keeps the managed lists. The **Reset Sesi** action in the **Fitur Admin**
+dropdown requires confirmation, clears completed draws and used-question/prize
+records from Supabase, and preserves participants and prize numbers. It uses a
+revision-checked database RPC and updates the UI only after the operation
+succeeds. Conflicts load the latest shared session instead of leaving an
+unsaved reset visible.
 
 The admin sign-in entry is not linked from the public page. Open `/manage`
 directly to sign in. This hidden entry is only a UI choice, not a security

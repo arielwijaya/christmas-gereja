@@ -48,6 +48,7 @@ export function useDinnerParty() {
   const resetPendingRef = useRef(false)
   const sessionRef = useRef(session)
   const canManage = !dinnerPartyRepository.isCloudEnabled || isAdmin
+  const canPlay = !dinnerPartyRepository.isCloudEnabled || sharedLoaded
 
   useEffect(() => {
     if (!dinnerPartyRepository.isCloudEnabled) return undefined
@@ -230,15 +231,114 @@ export function useDinnerParty() {
     toastTimerRef.current = setTimeout(() => setToastVisible(false), 2600)
   }
 
-  function selectGuest(name) {
-    if (!canManage) return
+  async function applyGuestAction(action, params, updateLocal, successMessage = '') {
+    if (!canPlay) {
+      showToast('Sesi belum siap. Tunggu sampai sinkronisasi selesai.')
+      return false
+    }
     if (resetPendingRef.current) {
       showToast('Tunggu reset sesi selesai disinkronkan.')
-      return
+      return false
     }
+
+    if (!dinnerPartyRepository.isCloudEnabled) {
+      try {
+        const nextSession = updateLocal(sessionRef.current)
+        sessionRef.current = nextSession
+        setSession(nextSession)
+        if (successMessage) showToast(successMessage)
+        return true
+      } catch (error) {
+        showToast(error.message || 'Aksi tidak dapat diterapkan.')
+        return false
+      }
+    }
+
+    if (!sharedLoaded || revisionRef.current === null) {
+      showToast('Sesi belum siap disinkronkan. Coba lagi sebentar.')
+      return false
+    }
+
+    setSyncStatus('saving')
+    setSyncError('')
+    const generation = saveGenerationRef.current
+    const actionTask = saveQueueRef.current.then(async () => {
+      if (generation !== saveGenerationRef.current) return null
+      const result = await dinnerPartyRepository.performGuestAction(
+        action,
+        params,
+        revisionRef.current,
+      )
+      if (
+        generation === saveGenerationRef.current &&
+        (revisionRef.current === null || result.revision >= revisionRef.current)
+      ) {
+        revisionRef.current = result.revision
+      }
+      return result
+    })
+    saveQueueRef.current = actionTask.then(
+      () => undefined,
+      () => undefined,
+    )
+
+    try {
+      const result = await actionTask
+      if (!result || generation !== saveGenerationRef.current) return false
+
+      if (revisionRef.current !== null && revisionRef.current > result.revision) {
+        setSyncStatus('connected')
+        showToast('Sesi diperbarui di perangkat lain. Silakan coba aksi lagi.')
+        return false
+      }
+
+      revisionRef.current = result.revision
+      persistedSessionRef.current = JSON.stringify(result.session)
+      sessionRef.current = result.session
+      setSession(result.session)
+      setSyncStatus('connected')
+      if (successMessage) showToast(successMessage)
+      return true
+    } catch (error) {
+      if (generation !== saveGenerationRef.current) return false
+
+      console.error('Tidak dapat menyimpan aksi guest ke Supabase.', error)
+      if (error instanceof SessionConflictError) {
+        saveGenerationRef.current += 1
+        try {
+          const latest = await dinnerPartyRepository.loadShared()
+          if (revisionRef.current === null || latest.revision >= revisionRef.current) {
+            revisionRef.current = latest.revision
+            persistedSessionRef.current = JSON.stringify(latest.session)
+            sessionRef.current = latest.session
+            setSession(latest.session)
+          }
+          setSyncStatus('connected')
+          showToast('Sesi berubah di perangkat lain. Data terbaru dimuat; coba lagi.')
+        } catch (loadError) {
+          console.error('Tidak dapat memuat ulang sesi setelah aksi guest gagal.', loadError)
+          setSyncStatus('error')
+          setSyncError(loadError.message || 'Tidak dapat memuat ulang sesi bersama.')
+          showToast('Aksi gagal. Koneksi Supabase bermasalah; coba lagi.')
+        }
+      } else {
+        setSyncStatus('error')
+        const message = error.message || 'Tidak dapat menyimpan aksi guest.'
+        setSyncError(message)
+        showToast(`Aksi gagal: ${message}`)
+      }
+      return false
+    }
+  }
+
+  function selectGuest(name) {
     if (shufflingRef.current) return
 
-    setSession((current) => current.selectGuest(name))
+    void applyGuestAction(
+      'select_guest',
+      { guest: name },
+      (current) => current.selectGuest(name),
+    )
 
     if (window.innerWidth < 768) {
       document
@@ -249,7 +349,7 @@ export function useDinnerParty() {
 
   function drawRandomQuestion() {
     if (
-      !canManage ||
+      !canPlay ||
       resetPendingRef.current ||
       !session.selectedGuest ||
       shufflingRef.current
@@ -276,21 +376,25 @@ export function useDinnerParty() {
         clearInterval(shuffleTimerRef.current)
         shuffleTimerRef.current = null
         const chosen = pool[Math.floor(Math.random() * pool.length)]
-
-        setSession((current) => current.setQuestion(chosen))
-        shufflingRef.current = false
-        setShuffling(null)
-        setQuestionPreview(null)
-        setQuestionRevealKey((key) => key + 1)
-        if (startsNewCycle) {
-          showToast('Semua pertanyaan sudah keluar. Putaran baru dimulai.')
-        }
+        void applyGuestAction(
+          'draw_question',
+          { guest: session.selectedGuest, questionId: chosen.id },
+          (current) => current.setQuestion(chosen),
+          startsNewCycle
+            ? 'Semua pertanyaan sudah keluar. Putaran baru dimulai.'
+            : '',
+        ).then((saved) => {
+          shufflingRef.current = false
+          setShuffling(null)
+          setQuestionPreview(null)
+          if (saved) setQuestionRevealKey((key) => key + 1)
+        })
       }
     }, QUESTION_SHUFFLE_INTERVAL)
   }
 
   function drawPrizeForGuest() {
-    if (!canManage || resetPendingRef.current) return
+    if (!canPlay || resetPendingRef.current) return
     const question = session.currentQuestion
     const guest = session.selectedGuest
     if (!guest || !question || shufflingRef.current) return
@@ -332,14 +436,22 @@ export function useDinnerParty() {
           return
         }
 
-        setSession(latestSession.completeGuest(question, chosenPrize))
-        shufflingRef.current = false
-        setShuffling(null)
-        setPrizePreview(null)
-        showToast(
+        void applyGuestAction(
+          'complete_turn',
+          {
+            guest,
+            questionId: question.id,
+            questionText: question.text,
+            prizeNumber: chosenPrize,
+          },
+          (current) => current.completeGuest(question, chosenPrize),
           `Selamat ${guest}! Nomor undian hadiah: ${formatPrizeNo(chosenPrize)}`,
-        )
-        loadConfetti()
+        ).then((saved) => {
+          shufflingRef.current = false
+          setShuffling(null)
+          setPrizePreview(null)
+          if (saved) loadConfetti()
+        })
       }
     }, PRIZE_SHUFFLE_INTERVAL)
   }
@@ -377,15 +489,13 @@ export function useDinnerParty() {
     showToast(`Giliran acak: ${nextSession.selectedGuest}`)
   }
 
-  async function resetSession({ historyOnly = false } = {}) {
+  async function resetSession() {
     if (!canManage || resetPendingRef.current) return
     if (shufflingRef.current) return
 
     if (!dinnerPartyRepository.isCloudEnabled) {
       setSession((current) => current.reset())
-      showToast(
-        historyOnly ? 'Riwayat undian berhasil dihapus.' : 'Sesi berhasil direset.',
-      )
+      showToast('Sesi berhasil direset.')
       return
     }
 
@@ -428,11 +538,7 @@ export function useDinnerParty() {
       sessionRef.current = result.session
       setSession(result.session)
       setSyncStatus('connected')
-      showToast(
-        historyOnly
-          ? 'Riwayat undian di Supabase berhasil dihapus.'
-          : 'Sesi berhasil direset dan disinkronkan ke Supabase.',
-      )
+      showToast('Sesi berhasil direset dan disinkronkan ke Supabase.')
     } catch (error) {
       if (generation !== saveGenerationRef.current) return
 
@@ -464,10 +570,6 @@ export function useDinnerParty() {
     } finally {
       resetPendingRef.current = false
     }
-  }
-
-  function clearHistory() {
-    return resetSession({ historyOnly: true })
   }
 
   function applySessionChange(change, successMessage) {
@@ -564,6 +666,7 @@ export function useDinnerParty() {
     sharedLoaded,
     cloudConfigured: dinnerPartyRepository.isCloudEnabled,
     canManage,
+    canPlay,
     syncStatus,
     syncError,
     authUser,
@@ -582,7 +685,6 @@ export function useDinnerParty() {
     drawPrizeForGuest,
     chooseRandomGuest,
     resetSession,
-    clearHistory,
     addGuest,
     renameGuest,
     removeGuest,
