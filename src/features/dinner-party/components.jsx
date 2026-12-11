@@ -40,6 +40,82 @@ export function StatusBadge({ tone = 'forest', className = '', children }) {
   )
 }
 
+function AdminConfirmDialog({
+  title,
+  description,
+  confirmLabel = 'Hapus',
+  cancelLabel = 'Batal',
+  showCancel = true,
+  onConfirm,
+  onCancel,
+}) {
+  useModalScrollLock(true)
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#231f20]/50 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCancel()
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-confirm-title"
+        aria-describedby="admin-confirm-description"
+        data-lenis-prevent
+        tabIndex={-1}
+        autoFocus
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onCancel()
+        }}
+        className="w-full max-w-md rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 text-left shadow-2xl sm:p-6"
+      >
+        <div className="mb-4 flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9e3535]/10 text-lg font-semibold text-[#9e3535]"
+          >
+            !
+          </span>
+          <div>
+            <h2
+              id="admin-confirm-title"
+              className="font-serif-display text-xl font-semibold text-[#264438]"
+            >
+              {title}
+            </h2>
+            <p
+              id="admin-confirm-description"
+              className="mt-2 text-sm leading-relaxed text-[#6d6456]"
+            >
+              {description}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {showCancel && (
+            <ActionButton
+              variant="outline"
+              className="w-full justify-center sm:w-auto"
+              onClick={onCancel}
+            >
+              {cancelLabel}
+            </ActionButton>
+          )}
+          <button
+            type="button"
+            className="min-h-11 w-full rounded-md bg-[#9e3535] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#842929] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e3535] sm:w-auto"
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export function PaperCard({ className = '', children, ...props }) {
   return (
     <section className={`card-paper rounded-lg ${className}`} {...props}>
@@ -113,8 +189,10 @@ export function PageHeader({
 export function SessionControls({
   session,
   canManage,
+  canClearCloudHistory,
   onRandomGuest,
   onReset,
+  onClearHistory,
   onAddGuest,
   onRenameGuest,
   onRemoveGuest,
@@ -123,6 +201,8 @@ export function SessionControls({
   onRemovePrizeNumber,
 }) {
   const [manageOpen, setManageOpen] = useState(false)
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false)
+  const [clearHistoryOpen, setClearHistoryOpen] = useState(false)
 
   return (
     <PaperCard className="flex flex-col gap-3 p-4 sm:p-5">
@@ -152,22 +232,88 @@ export function SessionControls({
           >
             Acak Nama
           </ActionButton>
-          <ActionButton
-            variant="outline"
-            className="w-full justify-center sm:w-auto"
-            onClick={onReset}
-            disabled={!canManage}
-          >
-            Reset Sesi
-          </ActionButton>
           {canManage && (
-            <ActionButton
-              variant="outline"
-              className="col-span-2 w-full justify-center sm:col-span-1 sm:w-auto"
-              onClick={() => setManageOpen(true)}
+            <div
+              className="relative col-span-2 sm:col-span-1"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setAdminMenuOpen(false)
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  setAdminMenuOpen(false)
+                  event.currentTarget
+                    .querySelector('[data-admin-menu-trigger]')
+                    ?.focus()
+                }
+              }}
             >
-              Kelola Peserta &amp; Hadiah
-            </ActionButton>
+              <ActionButton
+                variant="outline"
+                className="inline-flex w-full items-center justify-between gap-2 whitespace-nowrap sm:min-w-[9.5rem] sm:w-auto"
+                aria-haspopup="true"
+                aria-expanded={adminMenuOpen}
+                aria-controls={adminMenuOpen ? 'admin-actions-menu' : undefined}
+                data-admin-menu-trigger
+                onClick={() => setAdminMenuOpen((open) => !open)}
+              >
+                Fitur Admin
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className={`h-4 w-4 transition-transform ${adminMenuOpen ? 'rotate-180' : ''}`}
+                >
+                  <path
+                    d="m5 7.5 5 5 5-5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </ActionButton>
+              {adminMenuOpen && (
+                <div
+                  id="admin-actions-menu"
+                  className="absolute right-0 z-30 mt-2 grid min-w-[14rem] gap-1 rounded-md border border-[#e6dac1] bg-[#fbf8f1] p-1.5 shadow-xl"
+                >
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-3 py-2 text-left text-sm text-[#5e564a] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#264438]"
+                    onClick={() => {
+                      setAdminMenuOpen(false)
+                      onReset()
+                    }}
+                  >
+                    Reset Sesi
+                  </button>
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-3 py-2 text-left text-sm text-[#5e564a] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#264438]"
+                    onClick={() => {
+                      setAdminMenuOpen(false)
+                      setManageOpen(true)
+                    }}
+                  >
+                    Kelola Peserta &amp; Hadiah
+                  </button>
+                  {canClearCloudHistory && (
+                    <button
+                      type="button"
+                      className="w-full rounded-md px-3 py-2 text-left text-sm text-[#9e3535] transition hover:bg-[#f8ece8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e3535]"
+                      onClick={() => {
+                        setAdminMenuOpen(false)
+                        setClearHistoryOpen(true)
+                      }}
+                    >
+                      Hapus Riwayat Undian
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -182,6 +328,18 @@ export function SessionControls({
           onAddPrizeNumber={onAddPrizeNumber}
           onUpdatePrizeNumber={onUpdatePrizeNumber}
           onRemovePrizeNumber={onRemovePrizeNumber}
+        />
+      )}
+      {clearHistoryOpen && (
+        <AdminConfirmDialog
+          title="Hapus riwayat undian?"
+          description="Riwayat tamu, pertanyaan terpakai, dan nomor hadiah terpakai akan dihapus dari Supabase. Daftar peserta dan nomor hadiah tetap tersimpan."
+          confirmLabel="Hapus Riwayat"
+          onCancel={() => setClearHistoryOpen(false)}
+          onConfirm={() => {
+            setClearHistoryOpen(false)
+            onClearHistory()
+          }}
         />
       )}
     </PaperCard>
@@ -202,6 +360,8 @@ function GuestPrizeManager({
   const [editingGuest, setEditingGuest] = useState(null)
   const [prizeNumber, setPrizeNumber] = useState('')
   const [editingPrize, setEditingPrize] = useState(null)
+  const [guestToRemove, setGuestToRemove] = useState(null)
+  const [prizeNotice, setPrizeNotice] = useState('')
   useModalScrollLock(true)
 
   function submitGuest(event) {
@@ -216,17 +376,19 @@ function GuestPrizeManager({
 
   function removeGuest(name) {
     const hasHistory = Boolean(session.completedGuests[name])
-    const confirmed =
-      !hasHistory ||
-      window.confirm(
-        `Hapus ${name}? Riwayat pertanyaan dan hadiah peserta ini juga akan dihapus.`,
-      )
-    if (confirmed) onRemoveGuest(name)
+    if (hasHistory) {
+      setGuestToRemove(name)
+      return
+    }
+
+    onRemoveGuest(name)
   }
 
   function removePrize(number) {
     if (session.usedPrizeNumbers.includes(number)) {
-      window.alert('Nomor yang sudah diundi hanya dapat dihapus setelah Reset Sesi.')
+      setPrizeNotice(
+        'Nomor yang sudah diundi hanya dapat dihapus setelah riwayat sesi direset.',
+      )
       return
     }
 
@@ -234,42 +396,43 @@ function GuestPrizeManager({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#231f20]/45 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="guest-prize-manager-title"
-        data-lenis-prevent
-        className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 shadow-2xl sm:p-6"
+    <>
+      <div
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#231f20]/45 p-4"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="guest-prize-manager-title"
-              className="font-serif-display text-xl font-semibold text-[#264438] sm:text-2xl"
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guest-prize-manager-title"
+          data-lenis-prevent
+          className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 shadow-2xl sm:p-6"
+        >
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div>
+              <h2
+                id="guest-prize-manager-title"
+                className="font-serif-display text-xl font-semibold text-[#264438] sm:text-2xl"
+              >
+                Kelola Peserta &amp; Nomor Hadiah
+              </h2>
+              <p className="mt-1 text-sm text-[#6d6456]">
+                Perubahan disimpan ke sesi bersama dan terlihat di perangkat lain.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-xl text-[#6d6456] hover:bg-[#f3ead8]"
             >
-              Kelola Peserta &amp; Nomor Hadiah
-            </h2>
-            <p className="mt-1 text-sm text-[#6d6456]">
-              Perubahan disimpan ke sesi bersama dan terlihat di perangkat lain.
-            </p>
+              ×
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-xl text-[#6d6456] hover:bg-[#f3ead8]"
-          >
-            ×
-          </button>
-        </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
           <section>
             <h3 className="mb-3 text-sm font-semibold text-[#264438]">
               Peserta ({session.guests.length})
@@ -455,9 +618,32 @@ function GuestPrizeManager({
               tetap konsisten.
             </p>
           </section>
-        </div>
-      </section>
-    </div>
+          </div>
+        </section>
+      </div>
+      {guestToRemove && (
+        <AdminConfirmDialog
+          title="Hapus peserta?"
+          description={`Hapus ${guestToRemove}? Riwayat pertanyaan dan hadiah peserta ini juga akan dihapus.`}
+          confirmLabel="Hapus Peserta"
+          onCancel={() => setGuestToRemove(null)}
+          onConfirm={() => {
+            onRemoveGuest(guestToRemove)
+            setGuestToRemove(null)
+          }}
+        />
+      )}
+      {prizeNotice && (
+        <AdminConfirmDialog
+          title="Nomor belum dapat dihapus"
+          description={prizeNotice}
+          confirmLabel="Mengerti"
+          showCancel={false}
+          onCancel={() => setPrizeNotice('')}
+          onConfirm={() => setPrizeNotice('')}
+        />
+      )}
+    </>
   )
 }
 

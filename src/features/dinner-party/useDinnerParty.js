@@ -377,13 +377,15 @@ export function useDinnerParty() {
     showToast(`Giliran acak: ${nextSession.selectedGuest}`)
   }
 
-  async function resetSession() {
+  async function resetSession({ historyOnly = false } = {}) {
     if (!canManage || resetPendingRef.current) return
     if (shufflingRef.current) return
 
     if (!dinnerPartyRepository.isCloudEnabled) {
       setSession((current) => current.reset())
-      showToast('Sesi berhasil direset.')
+      showToast(
+        historyOnly ? 'Riwayat undian berhasil dihapus.' : 'Sesi berhasil direset.',
+      )
       return
     }
 
@@ -426,7 +428,11 @@ export function useDinnerParty() {
       sessionRef.current = result.session
       setSession(result.session)
       setSyncStatus('connected')
-      showToast('Sesi berhasil direset dan disinkronkan ke Supabase.')
+      showToast(
+        historyOnly
+          ? 'Riwayat undian di Supabase berhasil dihapus.'
+          : 'Sesi berhasil direset dan disinkronkan ke Supabase.',
+      )
     } catch (error) {
       if (generation !== saveGenerationRef.current) return
 
@@ -458,6 +464,10 @@ export function useDinnerParty() {
     } finally {
       resetPendingRef.current = false
     }
+  }
+
+  function clearHistory() {
+    return resetSession({ historyOnly: true })
   }
 
   function applySessionChange(change, successMessage) {
@@ -572,6 +582,7 @@ export function useDinnerParty() {
     drawPrizeForGuest,
     chooseRandomGuest,
     resetSession,
+    clearHistory,
     addGuest,
     renameGuest,
     removeGuest,

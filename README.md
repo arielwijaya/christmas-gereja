@@ -73,9 +73,12 @@ maintained compatibility snapshot; database functions keep it synchronized.
 Questions remain in `src/features/dinner-party/data.js`: each question appears
 once per rotation, and the next draw starts a fresh rotation after every
 question has appeared. Resetting the session clears draw/history state but
-keeps the managed lists. With Supabase, the reset is shown as complete only
-after its revision-checked save succeeds; conflicts load the latest shared
-session instead of leaving an unsaved reset visible.
+keeps the managed lists. Admins can also use **Hapus Riwayat Undian** to remove
+completed draws and used-question/prize records from Supabase without deleting
+participants or prize numbers; the action requires confirmation. Both actions
+are grouped in the **Fitur Admin** dropdown, use a revision-checked database
+RPC, and update the UI only after the operation succeeds. Conflicts load the
+latest shared session instead of leaving an unsaved reset visible.
 
 The admin sign-in entry is not linked from the public page. Open `/manage`
 directly to sign in. This hidden entry is only a UI choice, not a security

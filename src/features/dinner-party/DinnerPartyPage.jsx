@@ -26,6 +26,7 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
     drawPrizeForGuest,
     chooseRandomGuest,
     resetSession,
+    clearHistory,
     addGuest,
     renameGuest,
     removeGuest,
@@ -113,8 +114,10 @@ export default function DinnerPartyPage({ currentYear, showAdminEntry = false })
           <SessionControls
             session={session}
             canManage={canManage}
+            canClearCloudHistory={cloudConfigured && isAdmin}
             onRandomGuest={chooseRandomGuest}
             onReset={resetSession}
+            onClearHistory={clearHistory}
             onAddGuest={addGuest}
             onRenameGuest={renameGuest}
             onRemoveGuest={removeGuest}
