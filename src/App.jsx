@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import 'lenis/dist/lenis.css'
 
 import DinnerPartyPage from './features/dinner-party/DinnerPartyPage'
+import { useCurrentYear } from './hooks/useCurrentYear'
 import './App.css'
 
 function LenisGsapSync() {
@@ -29,11 +30,17 @@ function LenisGsapSync() {
 }
 
 function App() {
+  const currentYear = useCurrentYear()
+
+  useEffect(() => {
+    document.title = `Christmas Dinner Party ${currentYear} — Kartu Pertanyaan & Undian Hadiah`
+  }, [currentYear])
+
   return (
     <ReactLenis root options={{ autoRaf: false }}>
       <LenisGsapSync />
       <Routes>
-        <Route path="/" element={<DinnerPartyPage />} />
+        <Route path="/" element={<DinnerPartyPage currentYear={currentYear} />} />
       </Routes>
     </ReactLenis>
   )

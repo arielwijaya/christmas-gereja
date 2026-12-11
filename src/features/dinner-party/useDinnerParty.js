@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   dinnerPartyRepository,
+  getSharedSessionLoadErrorMessage,
   SessionConflictError,
 } from './DinnerPartyRepository'
 import { DinnerPartySession } from './DinnerPartySession'
@@ -99,7 +100,7 @@ export function useDinnerParty() {
       .catch((error) => {
         if (!active) return
         console.error('Tidak dapat memuat sesi bersama dari Supabase.', error)
-        setSyncError(error.message || 'Tidak dapat memuat sesi bersama dari Supabase.')
+        setSyncError(getSharedSessionLoadErrorMessage(error))
         setSyncStatus('error')
         setIsReady(true)
       })
@@ -231,12 +232,11 @@ export function useDinnerParty() {
 
     const pool = session.availableQuestions
     if (pool.length === 0) {
-      showToast(
-        "Semua 14 pertanyaan sudah keluar! Matikan mode 'Jangan ulangi' atau klik Reset Sesi.",
-      )
+      showToast('Belum ada pertanyaan yang tersedia.')
       return
     }
 
+    const startsNewCycle = session.isQuestionCycleComplete
     shufflingRef.current = true
     setShuffling('question')
     setQuestionPreview(null)
@@ -257,6 +257,9 @@ export function useDinnerParty() {
         setShuffling(null)
         setQuestionPreview(null)
         setQuestionRevealKey((key) => key + 1)
+        if (startsNewCycle) {
+          showToast('Semua pertanyaan sudah keluar. Putaran baru dimulai.')
+        }
       }
     }, QUESTION_SHUFFLE_INTERVAL)
   }
@@ -317,6 +320,11 @@ export function useDinnerParty() {
     if (!canManage) return
     if (shufflingRef.current) return
 
+    if (session.guests.length === 0) {
+      showToast('Tambahkan peserta terlebih dahulu.')
+      return
+    }
+
     const nextSession = session.chooseRandomGuest()
     setSession(nextSession)
     showToast(`Giliran acak: ${nextSession.selectedGuest}`)
@@ -330,9 +338,53 @@ export function useDinnerParty() {
     showToast('Sesi direset ke awal.')
   }
 
-  function setNoRepeat(enabled) {
-    if (!canManage) return
-    setSession((current) => current.setNoRepeat(enabled))
+  function applySessionChange(change, successMessage) {
+    if (!canManage) return false
+
+    try {
+      setSession(change(session))
+      showToast(successMessage)
+      return true
+    } catch (error) {
+      showToast(error.message || 'Perubahan tidak dapat diterapkan.')
+      return false
+    }
+  }
+
+  function addGuest(name) {
+    return applySessionChange((current) => current.addGuest(name), 'Peserta ditambahkan.')
+  }
+
+  function renameGuest(currentName, nextName) {
+    return applySessionChange(
+      (current) => current.renameGuest(currentName, nextName),
+      'Nama peserta diperbarui.',
+    )
+  }
+
+  function removeGuest(name) {
+    return applySessionChange((current) => current.removeGuest(name), 'Peserta dihapus.')
+  }
+
+  function addPrizeNumber(number) {
+    return applySessionChange(
+      (current) => current.addPrizeNumber(number),
+      'Nomor hadiah ditambahkan.',
+    )
+  }
+
+  function updatePrizeNumber(currentNumber, nextNumber) {
+    return applySessionChange(
+      (current) => current.updatePrizeNumber(currentNumber, nextNumber),
+      'Nomor hadiah diperbarui.',
+    )
+  }
+
+  function removePrizeNumber(number) {
+    return applySessionChange(
+      (current) => current.removePrizeNumber(number),
+      'Nomor hadiah dihapus.',
+    )
   }
 
   const signIn = useCallback(async (email, password) => {
@@ -394,7 +446,12 @@ export function useDinnerParty() {
     drawPrizeForGuest,
     chooseRandomGuest,
     resetSession,
-    setNoRepeat,
+    addGuest,
+    renameGuest,
+    removeGuest,
+    addPrizeNumber,
+    updatePrizeNumber,
+    removePrizeNumber,
     signIn,
     signOut,
     retryLoad,

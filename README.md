@@ -1,4 +1,4 @@
-# Christmas Dinner Party 2026
+# Christmas Dinner Party
 
 React app for the Christmas Dinner question cards and prize draw.
 
@@ -18,9 +18,11 @@ variables; never use a secret/service-role key here.
 
 ## Supabase setup
 
-1. Create a Supabase project and run
-   `supabase/migrations/20261211000000_shared_dinner_session.sql` in the SQL
-   Editor.
+1. Create a Supabase project and run the SQL files in order in the SQL Editor:
+   `supabase/migrations/20261211000000_shared_dinner_session.sql`, then
+   `supabase/migrations/20261211000001_manage_guests_and_prizes.sql`. The second
+   migration adds the default participant and prize-number lists to an existing
+   session without erasing its history.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 
@@ -41,6 +43,14 @@ Visitors can read the shared session and receive realtime updates. Only users
 listed in `christmas_dinner_admins` can update it. Updates use a database
 revision check so simultaneous admin edits do not silently overwrite each
 other. The app does not need or use a service-role key.
+
+Admins can add, rename, and remove participants, and add, edit, or remove
+unused prize numbers from **Kelola Peserta & Hadiah**. The lists are part of the
+shared session state, so changes follow the same RLS and realtime rules.
+Questions remain in `src/features/dinner-party/data.js`: each question appears
+once per rotation, and the next draw starts a fresh rotation after every
+question has appeared. Resetting the session clears draw/history state but
+keeps the managed lists.
 
 ## Production security checklist
 
@@ -65,6 +75,7 @@ other. The app does not need or use a service-role key.
 ```sh
 npm run build
 npm run lint
+npm test
 ```
 
 When Supabase is configured, the session is shared and synchronized in realtime.

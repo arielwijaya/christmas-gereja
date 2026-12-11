@@ -1,4 +1,4 @@
-import { GUESTS, STORAGE_KEY } from './data'
+import { STORAGE_KEY } from './data'
 import { DinnerPartySession } from './DinnerPartySession'
 import { isSupabaseConfigured, supabaseClient } from '../../lib/supabase'
 
@@ -9,6 +9,23 @@ export class SessionConflictError extends Error {
     super('Sesi berubah di perangkat lain. Perubahan ini tidak disimpan.')
     this.name = 'SessionConflictError'
   }
+}
+
+export function getSharedSessionLoadErrorMessage(error) {
+  const message = error?.message || 'Unknown Supabase error.'
+  const isMissingTable =
+    error?.code === 'PGRST205' ||
+    /could not find the table .*christmas_dinner_sessions.*schema cache/i.test(message)
+
+  if (isMissingTable) {
+    return [
+      'Tabel sesi belum ditemukan pada Data API Supabase.',
+      'Pastikan URL aplikasi menunjuk ke project yang benar, lalu jalankan seluruh file supabase/migrations/20261211000000_shared_dinner_session.sql di SQL Editor project tersebut.',
+      "Jika tabel sudah ada, pastikan schema public diekspos di Integrations > Data API, lalu jalankan: NOTIFY pgrst, 'reload schema';",
+    ].join('\n\n')
+  }
+
+  return `Tidak dapat memuat sesi bersama dari Supabase: ${message}`
 }
 
 export class DinnerPartyRepository {
@@ -31,7 +48,7 @@ export class DinnerPartyRepository {
 
     const nameParam = new URLSearchParams(search).get('name')
     if (nameParam) {
-      const guest = GUESTS.find(
+      const guest = session.guests.find(
         (name) => name.toLowerCase() === nameParam.trim().toLowerCase(),
       )
       if (guest) session = session.selectGuestFromQuery(guest)
