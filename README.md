@@ -20,9 +20,15 @@ variables; never use a secret/service-role key here.
 
 1. Create a Supabase project and run the SQL files in order in the SQL Editor:
    `supabase/migrations/20261211000000_shared_dinner_session.sql`, then
-   `supabase/migrations/20261211000001_manage_guests_and_prizes.sql`. The second
-   migration adds the default participant and prize-number lists to an existing
-   session without erasing its history.
+   `supabase/migrations/20261211000001_manage_guests_and_prizes.sql`, then
+   `supabase/migrations/20261211000002_ensure_shared_dinner_session.sql`, then
+   `supabase/migrations/20261211000003_relational_dinner_data.sql`. The
+   migrations do not seed demo participants or prize numbers. The third
+   safely recreates an empty session if its row is missing; if the row and its
+   history were deleted, it cannot recover that deleted history. The fourth
+   copies the existing session into relational tables without replacing its
+   data. If the first three migrations were already applied, run only the
+   fourth migration.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 
@@ -45,8 +51,14 @@ revision check so simultaneous admin edits do not silently overwrite each
 other. The app does not need or use a service-role key.
 
 Admins can add, rename, and remove participants, and add, edit, or remove
-unused prize numbers from **Kelola Peserta & Hadiah**. The lists are part of the
-shared session state, so changes follow the same RLS and realtime rules.
+unused prize numbers from **Kelola Peserta & Hadiah**. Changes to the
+participants, prize numbers, question rotation, and completion history follow
+the same RLS and realtime rules.
+The Supabase tables `christmas_dinner_guests`,
+`christmas_dinner_prize_numbers`, `christmas_dinner_used_questions`,
+`christmas_dinner_used_prizes`, and `christmas_dinner_completed_guests` store
+those records relationally. `christmas_dinner_sessions.state` remains a
+maintained compatibility snapshot; database functions keep it synchronized.
 Questions remain in `src/features/dinner-party/data.js`: each question appears
 once per rotation, and the next draw starts a fresh rotation after every
 question has appeared. Resetting the session clears draw/history state but

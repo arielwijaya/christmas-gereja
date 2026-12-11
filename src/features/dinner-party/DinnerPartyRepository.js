@@ -16,12 +16,29 @@ export function getSharedSessionLoadErrorMessage(error) {
   const isMissingTable =
     error?.code === 'PGRST205' ||
     /could not find the table .*christmas_dinner_sessions.*schema cache/i.test(message)
+  const isMissingRecoveryFunction =
+    error?.code === 'PGRST202' ||
+    /could not find the function .*ensure_christmas_dinner_session.*schema cache/i.test(
+      message,
+    )
+  const isMissingSessionRow =
+    error?.code === 'PGRST116' ||
+    /cannot coerce the result to a single json object/i.test(message)
 
   if (isMissingTable) {
     return [
       'Tabel sesi belum ditemukan pada Data API Supabase.',
-      'Pastikan URL aplikasi menunjuk ke project yang benar, lalu jalankan seluruh file supabase/migrations/20261211000000_shared_dinner_session.sql di SQL Editor project tersebut.',
+      'Pastikan URL aplikasi menunjuk ke project yang benar, lalu jalankan seluruh file migration secara berurutan, mulai dari 20261211000000_shared_dinner_session.sql.',
       "Jika tabel sudah ada, pastikan schema public diekspos di Integrations > Data API, lalu jalankan: NOTIFY pgrst, 'reload schema';",
+    ].join('\n\n')
+  }
+
+  if (isMissingRecoveryFunction || isMissingSessionRow) {
+    return [
+      isMissingSessionRow
+        ? 'Baris sesi utama belum ditemukan pada Supabase.'
+        : 'Fungsi pemulihan sesi belum tersedia pada Supabase.',
+      'Jalankan migration 20261211000002_ensure_shared_dinner_session.sql dan 20261211000003_relational_dinner_data.sql secara berurutan di SQL Editor project yang digunakan aplikasi, lalu muat ulang halaman.',
     ].join('\n\n')
   }
 
@@ -67,36 +84,50 @@ export class DinnerPartyRepository {
   }
 
   async loadShared() {
-    const { data, error } = await this.client
-      .from('christmas_dinner_sessions')
-      .select('state, revision')
-      .eq('id', SHARED_SESSION_ID)
-      .single()
+    const { data, error } = await this.client.rpc(
+      'ensure_christmas_dinner_session',
+    )
 
     if (error) throw error
+    const row = Array.isArray(data) ? data[0] : null
+    if (!row?.state || !Number.isSafeInteger(row.revision)) {
+      throw new Error('Supabase tidak mengembalikan state sesi yang valid.')
+    }
 
     return {
-      session: new DinnerPartySession(data.state),
-      revision: data.revision,
+      session: new DinnerPartySession(row.state),
+      revision: row.revision,
     }
   }
 
   async saveShared(session, revision) {
-    const { data, error } = await this.client
-      .from('christmas_dinner_sessions')
-      .update({
-        state: session.toJSON(),
-        revision: revision + 1,
-      })
-      .eq('id', SHARED_SESSION_ID)
-      .eq('revision', revision)
-      .select('revision')
-      .maybeSingle()
+    const { data, error } = await this.client.rpc(
+      'save_christmas_dinner_session',
+      {
+        p_state: session.toJSON(),
+        p_expected_revision: revision,
+      },
+    )
 
-    if (error) throw error
-    if (!data) throw new SessionConflictError()
+    if (error) {
+      if (
+        error.code === 'PGRST202' ||
+        /could not find the function .*save_christmas_dinner_session.*schema cache/i.test(
+          error.message || '',
+        )
+      ) {
+        throw new Error(
+          'Schema Supabase belum diperbarui. Jalankan migration 20261211000003_relational_dinner_data.sql.',
+        )
+      }
+      throw error
+    }
+    if (data === null) throw new SessionConflictError()
+    if (!Number.isSafeInteger(data)) {
+      throw new Error('Supabase tidak mengembalikan revision sesi yang valid.')
+    }
 
-    return data.revision
+    return data
   }
 
   watchShared(onSession, onStatus) {

@@ -4,23 +4,8 @@ values (
   '{
     "selectedGuest": null,
     "currentQuestionId": null,
-    "guests": [
-      "Brenda Fiona Hitipeuw",
-      "Ferdina Simamora",
-      "Janice Harlina",
-      "Rebecca Bennett",
-      "Nikita Lee",
-      "Yoan Destriana",
-      "Jonas Mulia Chandra",
-      "Yoshie Augestya",
-      "Jemimah Damara Putri",
-      "Freddy Evan",
-      "Lionita Chyntia",
-      "Ariel Giordan Wijaya",
-      "Aprilia Marcella",
-      "Leonard Max Toshiro"
-    ],
-    "prizeNumbers": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+    "guests": [],
+    "prizeNumbers": [],
     "usedQuestionIds": [],
     "usedPrizeNumbers": [],
     "completedGuests": {}
@@ -34,27 +19,12 @@ set
     'guests',
     coalesce(
       state -> 'guests',
-      '[
-        "Brenda Fiona Hitipeuw",
-        "Ferdina Simamora",
-        "Janice Harlina",
-        "Rebecca Bennett",
-        "Nikita Lee",
-        "Yoan Destriana",
-        "Jonas Mulia Chandra",
-        "Yoshie Augestya",
-        "Jemimah Damara Putri",
-        "Freddy Evan",
-        "Lionita Chyntia",
-        "Ariel Giordan Wijaya",
-        "Aprilia Marcella",
-        "Leonard Max Toshiro"
-      ]'::jsonb
+      '[]'::jsonb
     ),
     'prizeNumbers',
     coalesce(
       state -> 'prizeNumbers',
-      '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]'::jsonb
+      '[]'::jsonb
     )
   ),
   revision = revision + 1

@@ -1,10 +1,10 @@
-import { GUESTS, PRIZE_NUMBERS, getQuestionsForYear } from './data.js'
+import { getQuestionsForYear } from './data.js'
 
 const EMPTY_SESSION = {
   selectedGuest: null,
   currentQuestionId: null,
-  guests: GUESTS,
-  prizeNumbers: PRIZE_NUMBERS,
+  guests: [],
+  prizeNumbers: [],
   usedQuestionIds: [],
   usedPrizeNumbers: [],
   completedGuests: {},
@@ -251,10 +251,14 @@ export class DinnerPartySession {
     if (!this.selectedGuest || !question) {
       throw new Error('A selected guest and question are required to complete a turn.')
     }
+    const normalizedPrizeNumber = this.validatePrizeNumber(prizeNumber)
+    if (!this.prizeNumbers.includes(normalizedPrizeNumber)) {
+      throw new Error('Nomor undian belum tersedia.')
+    }
 
-    const usedPrizeNumbers = this.usedPrizeNumbers.includes(prizeNumber)
+    const usedPrizeNumbers = this.usedPrizeNumbers.includes(normalizedPrizeNumber)
       ? this.usedPrizeNumbers
-      : [...this.usedPrizeNumbers, prizeNumber]
+      : [...this.usedPrizeNumbers, normalizedPrizeNumber]
 
     return this.copy({
       completedGuests: {
@@ -262,7 +266,7 @@ export class DinnerPartySession {
         [this.selectedGuest]: {
           questionId: question.id,
           questionText: question.text,
-          prizeNumber,
+          prizeNumber: normalizedPrizeNumber,
         },
       },
       usedPrizeNumbers,

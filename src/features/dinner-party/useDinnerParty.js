@@ -291,6 +291,11 @@ export function useDinnerParty() {
     if (!guest || !question || shufflingRef.current) return
 
     const prizePool = session.availablePrizeNumbers
+    if (prizePool.length === 0) {
+      showToast('Tambahkan nomor hadiah terlebih dahulu.')
+      return
+    }
+
     shufflingRef.current = true
     setShuffling('prize')
     setPrizePreview({
@@ -308,8 +313,21 @@ export function useDinnerParty() {
         clearInterval(shuffleTimerRef.current)
         shuffleTimerRef.current = null
         const chosenPrize = prizePool[Math.floor(Math.random() * prizePool.length)]
+        const latestSession = sessionRef.current
 
-        setSession((current) => current.completeGuest(question, chosenPrize))
+        if (
+          latestSession.selectedGuest !== guest ||
+          latestSession.currentQuestionId !== question.id ||
+          !latestSession.availablePrizeNumbers.includes(chosenPrize)
+        ) {
+          shufflingRef.current = false
+          setShuffling(null)
+          setPrizePreview(null)
+          showToast('Sesi berubah selama undian. Silakan coba lagi.')
+          return
+        }
+
+        setSession(latestSession.completeGuest(question, chosenPrize))
         shufflingRef.current = false
         setShuffling(null)
         setPrizePreview(null)

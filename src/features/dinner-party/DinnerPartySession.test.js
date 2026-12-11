@@ -10,6 +10,13 @@ test('builds year-specific question text from the requested year', () => {
   assert.match(questions[2].text, /membuat 2042 menjadi tidak terlupakan/)
 })
 
+test('starts without seeded participants or prize numbers', () => {
+  const session = new DinnerPartySession()
+
+  assert.deepEqual(session.guests, [])
+  assert.deepEqual(session.prizeNumbers, [])
+})
+
 test('starts a new question cycle only after every question has been used', () => {
   let session = new DinnerPartySession()
 
@@ -60,6 +67,16 @@ test('supports prize number CRUD while protecting numbers already drawn', () => 
   const used = session.copy({ usedPrizeNumbers: [1] })
   assert.throws(() => used.updatePrizeNumber(1, 5), /sudah diundi/)
   assert.throws(() => used.removePrizeNumber(1), /sudah diundi/)
+})
+
+test('does not complete a draw without a configured prize number', () => {
+  const session = new DinnerPartySession({ guests: ['Ari'], prizeNumbers: [] })
+    .selectGuest('Ari')
+
+  assert.throws(
+    () => session.completeGuest(QUESTIONS[0], 1),
+    /Nomor undian belum tersedia/,
+  )
 })
 
 test('reset preserves the managed guest and prize lists', () => {

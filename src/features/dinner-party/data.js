@@ -1,20 +1,3 @@
-export const GUESTS = [
-  'Brenda Fiona Hitipeuw',
-  'Ferdina Simamora',
-  'Janice Harlina',
-  'Rebecca Bennett',
-  'Nikita Lee',
-  'Yoan Destriana',
-  'Jonas Mulia Chandra',
-  'Yoshie Augestya',
-  'Jemimah Damara Putri',
-  'Freddy Evan',
-  'Lionita Chyntia',
-  'Ariel Giordan Wijaya',
-  'Aprilia Marcella',
-  'Leonard Max Toshiro',
-]
-
 export function getCurrentYear() {
   return new Date().getFullYear()
 }
@@ -64,7 +47,6 @@ export function getQuestionsForYear(year = getCurrentYear()) {
 
 export const QUESTIONS = getQuestionsForYear()
 
-export const PRIZE_NUMBERS = Array.from({ length: 14 }, (_, index) => index + 1)
 export const STORAGE_KEY = 'christmas_dinner_2026_state_v2'
 
 export function formatPrizeNo(number) {
