@@ -50,6 +50,9 @@ export class DinnerPartyRepository {
     this.storage = storage
     this.client = client
     this.isCloudEnabled = isSupabaseConfigured && Boolean(client)
+    this.sharedChannel = null
+    this.sharedWatchers = new Set()
+    this.sharedChannelCleanupTimer = null
   }
 
   load(search = window.location.search) {
@@ -207,27 +210,51 @@ export class DinnerPartyRepository {
   }
 
   watchShared(onSession, onStatus) {
-    const channel = this.client
-      .channel('christmas-dinner-session')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'christmas_dinner_sessions',
-          filter: `id=eq.${SHARED_SESSION_ID}`,
-        },
-        ({ new: row }) => {
-          onSession({
-            session: new DinnerPartySession(row.state),
-            revision: row.revision,
-          })
-        },
-      )
-      .subscribe(onStatus)
+    const watcher = { onSession, onStatus }
+    this.sharedWatchers.add(watcher)
+
+    if (this.sharedChannelCleanupTimer !== null) {
+      clearTimeout(this.sharedChannelCleanupTimer)
+      this.sharedChannelCleanupTimer = null
+    }
+
+    if (!this.sharedChannel) {
+      this.sharedChannel = this.client
+        .channel('christmas-dinner-session')
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'christmas_dinner_sessions',
+            filter: `id=eq.${SHARED_SESSION_ID}`,
+          },
+          ({ new: row }) => {
+            const update = {
+              session: new DinnerPartySession(row.state),
+              revision: row.revision,
+            }
+            this.sharedWatchers.forEach((current) => current.onSession(update))
+          },
+        )
+        .subscribe((status) => {
+          this.sharedWatchers.forEach((current) => current.onStatus(status))
+        })
+    }
 
     return () => {
-      void this.client.removeChannel(channel)
+      this.sharedWatchers.delete(watcher)
+      if (this.sharedWatchers.size > 0 || !this.sharedChannel) return
+
+      // Avoid tearing down the socket during React StrictMode's immediate remount.
+      this.sharedChannelCleanupTimer = setTimeout(() => {
+        this.sharedChannelCleanupTimer = null
+        if (this.sharedWatchers.size > 0 || !this.sharedChannel) return
+
+        const channel = this.sharedChannel
+        this.sharedChannel = null
+        void this.client.removeChannel(channel)
+      }, 100)
     }
   }
 

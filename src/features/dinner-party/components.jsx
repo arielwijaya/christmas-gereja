@@ -53,7 +53,7 @@ function AdminConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#231f20]/50 p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-[#231f20]/50 p-2 sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel()
       }}
@@ -69,7 +69,7 @@ function AdminConfirmDialog({
         onKeyDown={(event) => {
           if (event.key === 'Escape') onCancel()
         }}
-        className="w-full max-w-md rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 text-left shadow-2xl sm:p-6"
+        className="max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-md overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-4 text-left shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6"
       >
         <div className="mb-4 flex items-start gap-3">
           <span
@@ -78,16 +78,16 @@ function AdminConfirmDialog({
           >
             !
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <h2
               id="admin-confirm-title"
-              className="font-serif-display text-xl font-semibold text-[#264438]"
+              className="font-serif-display break-words text-xl font-semibold text-[#264438]"
             >
               {title}
             </h2>
             <p
               id="admin-confirm-description"
-              className="mt-2 text-sm leading-relaxed text-[#6d6456]"
+              className="mt-2 break-words text-sm leading-relaxed text-[#6d6456]"
             >
               {description}
             </p>
@@ -105,7 +105,7 @@ function AdminConfirmDialog({
           )}
           <button
             type="button"
-            className="min-h-11 w-full rounded-md bg-[#9e3535] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#842929] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e3535] sm:w-auto"
+            className="min-h-11 w-full min-w-0 break-words rounded-md bg-[#9e3535] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#842929] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e3535] sm:w-auto"
             onClick={onConfirm}
           >
             {confirmLabel}
