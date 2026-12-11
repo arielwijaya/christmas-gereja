@@ -223,13 +223,14 @@ export function SessionControls({
         </div>
 
         <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-          <ActionButton
-            className="w-full justify-center sm:w-auto"
-            onClick={onRandomGuest}
-            disabled={!canManage}
-          >
-            Acak Nama
-          </ActionButton>
+          {canManage && (
+            <ActionButton
+              className="w-full justify-center sm:w-auto"
+              onClick={onRandomGuest}
+            >
+              Acak Nama
+            </ActionButton>
+          )}
           {canManage && (
             <div
               className="relative col-span-2 sm:col-span-1"
