@@ -11,9 +11,10 @@ npm run dev
 
 Without Supabase environment variables, the app uses local storage for local
 development. To use the shared session, copy `.env.example` to `.env.local` and
-set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project.
-Only the public anon/publishable key belongs in frontend variables; never use
-the service-role key here.
+set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from your Supabase
+project. The old `VITE_SUPABASE_ANON_KEY` variable is still accepted for
+backwards compatibility. Only a public publishable/anon key belongs in frontend
+variables; never use a secret/service-role key here.
 
 ## Supabase setup
 
@@ -33,7 +34,7 @@ the service-role key here.
 
 4. Set the Supabase project's **Site URL** and allowed redirect URLs for your
    local development URL and deployed Vercel domain.
-5. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for every
+5. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for every
    deployment environment, then redeploy.
 
 Visitors can read the shared session and receive realtime updates. Only users
@@ -49,8 +50,8 @@ other. The app does not need or use a service-role key.
   available. Restrict Auth redirect URLs to the actual local and production
   origins.
 - Keep `.env` and all private credentials out of source control. The Vite
-  Supabase URL and anon/publishable key are public browser config; never expose
-  a service-role key. Rotate any credential that may have been published.
+  Supabase URL and publishable/anon key are public browser config; never expose
+  a secret/service-role key. Rotate any credential that may have been published.
 - `vercel.json` applies a production Content Security Policy and browser
   security headers. The policy permits Google Fonts and the standard
   `*.supabase.co` project endpoints; update it deliberately if those services
