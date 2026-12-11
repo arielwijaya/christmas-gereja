@@ -974,10 +974,14 @@ export function ActiveTurnCard({
               }`}
             >
               {!selectedGuest
-                ? 'Pilih satu nama peserta, lalu tekan tombol di bawah untuk mengacak pertanyaan.'
+                ? canDrawQuestion
+                  ? 'Pilih satu nama peserta, lalu acak pertanyaan untuk memulai giliran.'
+                  : 'Pilih nama peserta. Admin akan mengacak pertanyaan untuk memulai giliran.'
                 : displayedQuestion
                   ? displayedQuestion.text
-                  : `Siap untuk ${selectedGuest}? Tekan "Acak Pertanyaan" untuk memunculkan pertanyaan secara acak!`}
+                  : canDrawQuestion
+                    ? `Siap untuk ${selectedGuest}? Tekan "Acak Pertanyaan" untuk memunculkan pertanyaan secara acak!`
+                    : `Menunggu admin mengacak pertanyaan untuk ${selectedGuest}.`}
             </p>
           </div>
 
@@ -1004,13 +1008,15 @@ export function ActiveTurnCard({
           )}
 
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <ActionButton
-              variant="question"
-              onClick={onDrawQuestion}
-              disabled={!canDrawQuestion || !selectedGuest || shuffling !== null}
-            >
-              ✦ Acak Pertanyaan
-            </ActionButton>
+            {canDrawQuestion && selectedGuest && !completed && (
+              <ActionButton
+                variant="question"
+                onClick={onDrawQuestion}
+                disabled={shuffling !== null}
+              >
+                ✦ Acak Pertanyaan
+              </ActionButton>
+            )}
             {selectedGuest && question && !completed && (
               <ActionButton
                 variant="prize"

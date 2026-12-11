@@ -349,9 +349,10 @@ export function useDinnerParty() {
 
   function drawRandomQuestion() {
     if (
-      !canPlay ||
+      !canManage ||
       resetPendingRef.current ||
       !session.selectedGuest ||
+      session.completedGuests[session.selectedGuest] ||
       shufflingRef.current
     ) return
 

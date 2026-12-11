@@ -26,7 +26,8 @@ variables; never use a secret/service-role key here.
    `supabase/migrations/20261211000004_fix_reset_delete_guard.sql`, then
    `supabase/migrations/20261211000005_restore_guest_and_prize_list.sql`, then
    `supabase/migrations/20261211000006_atomic_reset_dinner_session.sql`, then
-   `supabase/migrations/20261211000007_guest_session_actions.sql`. The
+   `supabase/migrations/20261211000007_guest_session_actions.sql`, then
+   `supabase/migrations/20261211000008_admin_question_draw.sql`. The
    first four migrations do not seed participants or prize numbers. The third
    safely recreates an empty session if its row is missing; if the row and its
    history were deleted, it cannot recover that deleted history. The fourth
@@ -37,12 +38,14 @@ variables; never use a secret/service-role key here.
    adding only records that are not already present. The seventh gives reset a
    dedicated transaction that clears draw history while preserving managed
    lists and updates the session snapshot. The eighth adds a restricted,
-   revision-checked RPC for guest selection, question draws, and prize draws;
-   guests still cannot manage lists, choose a random participant, or reset the
-   session. If the first four migrations were already applied, run migrations
-   five through eight in order. If the first five were applied, run migrations
-   six through eight. If the first six were applied, run migrations seven and
-   eight. If the first seven were applied, run only the eighth migration.
+   revision-checked RPC for guest selection and prize draws. The ninth ensures
+   that only admins can draw questions, and hides the question button after a
+   guest's turn is complete. If the first four migrations were already
+   applied, run migrations five through nine in order. If the first five were
+   applied, run migrations six through nine. If the first six were applied,
+   run migrations seven through nine. If the first seven were applied, run
+   migrations eight and nine. If the first eight were applied, run only the
+   ninth migration.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 
@@ -60,18 +63,18 @@ variables; never use a secret/service-role key here.
    deployment environment, then redeploy.
 
 Visitors can read the shared session and receive realtime updates. Guests can
-select a participant, draw a question, and complete a turn through a restricted
-database RPC. Only users listed in `christmas_dinner_admins` can manage
+select a participant and complete a turn through a restricted database RPC.
+Only users listed in `christmas_dinner_admins` can draw questions, manage
 participants or prize numbers, choose a random participant, and reset the
-session. Guest actions and admin updates use database revision checks so
-simultaneous activity does not silently overwrite newer state. Direct writes
-to the shared tables remain restricted. The app does not need or use a
-service-role key.
+session. The question button is hidden after a guest's turn is complete. Guest
+actions and admin updates use database revision checks so simultaneous
+activity does not silently overwrite newer state. Direct writes to the shared
+tables remain restricted. The app does not need or use a service-role key.
 
 Admins can add, rename, and remove participants, and add, edit, or remove
-unused prize numbers from **Kelola Peserta & Hadiah**. Guest selection, question
-rotation, and completion history are written by the restricted RPC and
-broadcast through realtime; direct table writes remain admin-only.
+unused prize numbers from **Kelola Peserta & Hadiah**. Guest selection,
+question rotation, and completion history are written through restricted RPCs
+and broadcast through realtime; direct table writes remain admin-only.
 The Supabase tables `christmas_dinner_guests`,
 `christmas_dinner_prize_numbers`, `christmas_dinner_used_questions`,
 `christmas_dinner_used_prizes`, and `christmas_dinner_completed_guests` store

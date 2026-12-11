@@ -163,27 +163,35 @@ export class DinnerPartyRepository {
   }
 
   async performGuestAction(action, params, revision) {
-    const { data, error } = await this.client.rpc(
-      'perform_christmas_dinner_guest_action',
-      {
-        p_action: action,
-        p_guest: params.guest ?? null,
-        p_question_id: params.questionId ?? null,
-        p_question_text: params.questionText ?? null,
-        p_prize_number: params.prizeNumber ?? null,
-        p_expected_revision: revision,
-      },
-    )
+    const isQuestionDraw = action === 'draw_question'
+    const rpcName = isQuestionDraw
+      ? 'draw_christmas_dinner_admin_question'
+      : 'perform_christmas_dinner_guest_action'
+    const rpcParams = isQuestionDraw
+      ? {
+          p_guest: params.guest ?? null,
+          p_question_id: params.questionId ?? null,
+          p_expected_revision: revision,
+        }
+      : {
+          p_action: action,
+          p_guest: params.guest ?? null,
+          p_question_id: params.questionId ?? null,
+          p_question_text: params.questionText ?? null,
+          p_prize_number: params.prizeNumber ?? null,
+          p_expected_revision: revision,
+        }
+    const { data, error } = await this.client.rpc(rpcName, rpcParams)
 
     if (error) {
       if (
         error.code === 'PGRST202' ||
-        /could not find the function .*perform_christmas_dinner_guest_action.*schema cache/i.test(
+        /could not find the function .*(perform_christmas_dinner_guest_action|draw_christmas_dinner_admin_question).*schema cache/i.test(
           error.message || '',
         )
       ) {
         throw new Error(
-          'Akses guest Supabase belum tersedia. Jalankan migration 20261211000007_guest_session_actions.sql.',
+          'Aksi sesi Supabase belum tersedia. Jalankan migration 20261211000007_guest_session_actions.sql dan 20261211000008_admin_question_draw.sql secara berurutan.',
         )
       }
       throw error
