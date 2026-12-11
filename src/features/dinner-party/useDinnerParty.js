@@ -349,7 +349,7 @@ export function useDinnerParty() {
 
   function drawRandomQuestion() {
     if (
-      !canManage ||
+      !canPlay ||
       resetPendingRef.current ||
       !session.selectedGuest ||
       session.completedGuests[session.selectedGuest] ||

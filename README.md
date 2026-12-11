@@ -27,7 +27,8 @@ variables; never use a secret/service-role key here.
    `supabase/migrations/20261211000005_restore_guest_and_prize_list.sql`, then
    `supabase/migrations/20261211000006_atomic_reset_dinner_session.sql`, then
    `supabase/migrations/20261211000007_guest_session_actions.sql`, then
-   `supabase/migrations/20261211000008_admin_question_draw.sql`. The
+   `supabase/migrations/20261211000008_admin_question_draw.sql`, then
+   `supabase/migrations/20261211000009_guest_question_draw.sql`. The
    first four migrations do not seed participants or prize numbers. The third
    safely recreates an empty session if its row is missing; if the row and its
    history were deleted, it cannot recover that deleted history. The fourth
@@ -39,13 +40,15 @@ variables; never use a secret/service-role key here.
    dedicated transaction that clears draw history while preserving managed
    lists and updates the session snapshot. The eighth adds a restricted,
    revision-checked RPC for guest selection and prize draws. The ninth ensures
-   that only admins can draw questions, and hides the question button after a
-   guest's turn is complete. If the first four migrations were already
-   applied, run migrations five through nine in order. If the first five were
-   applied, run migrations six through nine. If the first six were applied,
-   run migrations seven through nine. If the first seven were applied, run
-   migrations eight and nine. If the first eight were applied, run only the
-   ninth migration.
+   that question draws use a restricted RPC. The tenth allows guests to draw
+   questions through that RPC while keeping random-name selection and session
+   management admin-only; it also hides the question button after a guest's
+   turn is complete. If the first four migrations were already applied, run
+   migrations five through ten in order. If the first five were applied, run
+   migrations six through ten. If the first six were applied, run migrations
+   seven through ten. If the first seven were applied, run migrations eight
+   through ten. If the first eight were applied, run migrations nine and ten.
+   If the first nine were applied, run only the tenth migration.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 
@@ -63,9 +66,9 @@ variables; never use a secret/service-role key here.
    deployment environment, then redeploy.
 
 Visitors can read the shared session and receive realtime updates. Guests can
-select a participant and complete a turn through a restricted database RPC.
-Only users listed in `christmas_dinner_admins` can draw questions, manage
-participants or prize numbers, choose a random participant, and reset the
+select a participant, draw a question, and complete a turn through restricted
+database RPCs. Only users listed in `christmas_dinner_admins` can choose a
+random participant, manage participants or prize numbers, and reset the
 session. The question button is hidden after a guest's turn is complete. Guest
 actions and admin updates use database revision checks so simultaneous
 activity does not silently overwrite newer state. Direct writes to the shared
