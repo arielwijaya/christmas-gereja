@@ -41,6 +41,10 @@ function App() {
       <LenisGsapSync />
       <Routes>
         <Route path="/" element={<DinnerPartyPage currentYear={currentYear} />} />
+        <Route
+          path="/manage"
+          element={<DinnerPartyPage currentYear={currentYear} showAdminEntry />}
+        />
       </Routes>
     </ReactLenis>
   )

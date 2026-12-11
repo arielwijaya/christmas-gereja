@@ -1,7 +1,7 @@
 import { ActiveTurnCard, GuestSelector, HistoryList, PageHeader, SessionControls, Toast } from './components'
 import { useDinnerParty } from './useDinnerParty'
 
-export default function DinnerPartyPage({ currentYear }) {
+export default function DinnerPartyPage({ currentYear, showAdminEntry = false }) {
   const {
     session,
     isReady,
@@ -55,7 +55,12 @@ export default function DinnerPartyPage({ currentYear }) {
   if (cloudConfigured && !isReady) {
     return (
       <div className="app-shell flex flex-col">
-        <PageHeader canManage={false} access={access} currentYear={currentYear} />
+        <PageHeader
+          canManage={false}
+          access={access}
+          currentYear={currentYear}
+          showAdminEntry={showAdminEntry}
+        />
         <main className="page-main page-gutter flex-1">
           <p role="status" className="mx-auto max-w-4xl py-8 text-center text-[#5e564a]">
             Menghubungkan ke sesi Christmas Dinner…
@@ -68,7 +73,12 @@ export default function DinnerPartyPage({ currentYear }) {
   if (cloudConfigured && !sharedLoaded) {
     return (
       <div className="app-shell flex flex-col">
-        <PageHeader canManage={false} access={access} currentYear={currentYear} />
+        <PageHeader
+          canManage={false}
+          access={access}
+          currentYear={currentYear}
+          showAdminEntry={showAdminEntry}
+        />
         <main className="page-main page-gutter flex-1">
           <div className="mx-auto max-w-4xl rounded-lg border border-[#e6dac1] bg-white/90 p-5 text-center shadow-sm">
             <p
@@ -92,7 +102,12 @@ export default function DinnerPartyPage({ currentYear }) {
 
   return (
     <div className="app-shell flex flex-col">
-      <PageHeader canManage={canManage} access={access} currentYear={currentYear} />
+      <PageHeader
+        canManage={canManage}
+        access={access}
+        currentYear={currentYear}
+        showAdminEntry={showAdminEntry}
+      />
       <main className="page-main page-gutter flex-1">
         <div className="mx-auto max-w-4xl space-y-6">
           <SessionControls

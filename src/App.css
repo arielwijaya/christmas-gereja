@@ -63,7 +63,7 @@ body {
 }
 
 .safe-toast {
-  bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  top: max(1.25rem, env(safe-area-inset-top, 0px));
 }
 
 button,

@@ -52,6 +52,10 @@ once per rotation, and the next draw starts a fresh rotation after every
 question has appeared. Resetting the session clears draw/history state but
 keeps the managed lists.
 
+The admin sign-in entry is not linked from the public page. Open `/manage`
+directly to sign in. This hidden entry is only a UI choice, not a security
+boundary; Supabase Auth and RLS enforce who can change shared data.
+
 ## Production security checklist
 
 - Disable public sign-ups in Supabase Auth; create admin accounts yourself and

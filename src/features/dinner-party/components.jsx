@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
-import { useLenis } from 'lenis/react'
+import { useState } from 'react'
 import { formatPrizeNo } from './data'
+import { useModalScrollLock } from '../../hooks/useModalScrollLock'
 
 const buttonVariants = {
   control:
     'min-h-11 cursor-pointer rounded-md bg-[#f3ead8] px-3.5 py-2 text-xs font-medium text-[#5e461d] transition hover:bg-[#eadcc1] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm',
   outline:
     'min-h-11 cursor-pointer rounded-md border border-[#d9ccb2] px-3.5 py-2 text-xs font-medium text-[#6d6456] transition hover:bg-[#f7f1e3] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm',
+  compact:
+    'min-h-10 cursor-pointer rounded-md border border-[#d9ccb2] px-2 py-1.5 text-xs font-medium text-[#6d6456] transition hover:bg-[#f7f1e3] disabled:cursor-not-allowed disabled:opacity-50',
   question:
     'max-w-full cursor-pointer rounded-md bg-[#264438] px-6 py-3 text-center text-sm font-medium text-[#fbf8f1] shadow-sm transition hover:bg-[#1d352b] disabled:cursor-not-allowed disabled:opacity-[0.45] sm:text-base',
   prize:
@@ -69,13 +71,20 @@ export function BotanicalMark({ flipped = false }) {
   )
 }
 
-export function PageHeader({ canManage = true, access, currentYear }) {
+export function PageHeader({
+  canManage = true,
+  access,
+  currentYear,
+  showAdminEntry = false,
+}) {
   return (
     <header className="page-header page-gutter pb-4 text-center">
       <div className="mx-auto max-w-4xl">
-        <div className="mb-1 flex justify-end">
-          <AdminAccess {...access} />
-        </div>
+        {showAdminEntry && (
+          <div className="mb-1 flex justify-end">
+            <AdminAccess {...access} openOnMount />
+          </div>
+        )}
         <img
           src="/logo.webp"
           alt="Logo Overcomer"
@@ -193,6 +202,7 @@ function GuestPrizeManager({
   const [editingGuest, setEditingGuest] = useState(null)
   const [prizeNumber, setPrizeNumber] = useState('')
   const [editingPrize, setEditingPrize] = useState(null)
+  useModalScrollLock(true)
 
   function submitGuest(event) {
     event.preventDefault()
@@ -225,7 +235,7 @@ function GuestPrizeManager({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#231f20]/45 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#231f20]/45 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -234,7 +244,8 @@ function GuestPrizeManager({
         role="dialog"
         aria-modal="true"
         aria-labelledby="guest-prize-manager-title"
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 shadow-2xl sm:p-6"
+        data-lenis-prevent
+        className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 shadow-2xl sm:p-6"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
@@ -258,7 +269,7 @@ function GuestPrizeManager({
           </button>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <section>
             <h3 className="mb-3 text-sm font-semibold text-[#264438]">
               Peserta ({session.guests.length})
@@ -277,7 +288,7 @@ function GuestPrizeManager({
               <ActionButton type="submit">Tambah</ActionButton>
             </form>
 
-            <ul className="max-h-64 space-y-2 overflow-y-auto">
+            <ul className="max-h-56 space-y-2 overflow-y-auto overscroll-contain">
               {session.guests.map((name) => (
                 <li
                   key={name}
@@ -359,18 +370,18 @@ function GuestPrizeManager({
               <ActionButton type="submit">Tambah</ActionButton>
             </form>
 
-            <ul className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto">
+            <ul className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
               {session.prizeNumbers.map((number) => {
                 const isUsed = session.usedPrizeNumbers.includes(number)
 
                 return (
                   <li
                     key={number}
-                    className="flex min-w-0 items-center gap-1 rounded-md border border-[#e6dac1] bg-white/80 p-2"
+                    className="grid min-w-0 gap-2 rounded-md border border-[#e6dac1] bg-white/80 p-2"
                   >
                     {editingPrize?.current === number ? (
                       <form
-                        className="flex min-w-0 flex-1 gap-1"
+                        className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] gap-1"
                         onSubmit={(event) => {
                           event.preventDefault()
                           if (
@@ -393,9 +404,9 @@ function GuestPrizeManager({
                           aria-label={`Ubah nomor ${number}`}
                           className="min-h-10 min-w-0 w-full rounded-md border border-[#d9ccb2] bg-white px-2 text-sm outline-none focus:border-[#264438]"
                         />
-                        <ActionButton type="submit">OK</ActionButton>
+                        <ActionButton variant="compact" type="submit">OK</ActionButton>
                         <ActionButton
-                          variant="outline"
+                          variant="compact"
                           onClick={() => setEditingPrize(null)}
                         >
                           ×
@@ -403,30 +414,36 @@ function GuestPrizeManager({
                       </form>
                     ) : (
                       <>
-                        <span className="min-w-0 flex-1 text-sm font-semibold text-[#9e3535]">
-                          {formatPrizeNo(number)}
+                        <div className="flex min-w-0 items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#9e3535]">
+                            {formatPrizeNo(number)}
+                          </span>
                           {isUsed && (
-                            <span className="ml-1 text-[10px] font-normal text-[#857b6c]">
-                              Keluar
+                            <span className="rounded-md bg-[#264438]/10 px-2 py-1 text-[10px] font-medium text-[#264438]">
+                              Sudah keluar
                             </span>
                           )}
-                        </span>
-                        <ActionButton
-                          variant="outline"
-                          disabled={isUsed}
-                          onClick={() =>
-                            setEditingPrize({ current: number, next: String(number) })
-                          }
-                        >
-                          Ubah
-                        </ActionButton>
-                        <ActionButton
-                          variant="outline"
-                          disabled={isUsed || session.prizeNumbers.length <= 1}
-                          onClick={() => removePrize(number)}
-                        >
-                          Hapus
-                        </ActionButton>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <ActionButton
+                            variant="compact"
+                            className="w-full justify-center"
+                            disabled={isUsed}
+                            onClick={() =>
+                              setEditingPrize({ current: number, next: String(number) })
+                            }
+                          >
+                            Ubah
+                          </ActionButton>
+                          <ActionButton
+                            variant="compact"
+                            className="w-full justify-center"
+                            disabled={isUsed || session.prizeNumbers.length <= 1}
+                            onClick={() => removePrize(number)}
+                          >
+                            Hapus
+                          </ActionButton>
+                        </div>
                       </>
                     )}
                   </li>
@@ -455,29 +472,14 @@ export function AdminAccess({
   authError,
   onSignIn,
   onSignOut,
+  showTrigger = true,
+  openOnMount = false,
 }) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(openOnMount)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const lenis = useLenis()
-
-  useEffect(() => {
-    if (!isOpen) return undefined
-
-    const bodyOverflow = document.body.style.overflow
-    const documentOverflow = document.documentElement.style.overflow
-
-    lenis?.stop()
-    document.body.style.overflow = 'hidden'
-    document.documentElement.style.overflow = 'hidden'
-
-    return () => {
-      document.body.style.overflow = bodyOverflow
-      document.documentElement.style.overflow = documentOverflow
-      lenis?.start()
-    }
-  }, [isOpen, lenis])
+  useModalScrollLock(isOpen)
 
   const syncLabels = {
     connecting: 'Menghubungkan ke Supabase…',
@@ -498,33 +500,35 @@ export function AdminAccess({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[#d9ccb2] bg-white/80 px-3 py-2 text-xs font-medium text-[#5e461d] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#264438] sm:text-sm"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="none"
-          className="h-4 w-4"
+      {showTrigger && (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[#d9ccb2] bg-white/80 px-3 py-2 text-xs font-medium text-[#5e461d] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#264438] sm:text-sm"
         >
-          <path
-            d="M10 2.5 4 5v4.3c0 3.8 2.6 6.7 6 8.2 3.4-1.5 6-4.4 6-8.2V5l-6-2.5Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M7.8 9.8a2.2 2.2 0 1 1 4.4 0v2.5H7.8V9.8Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-        </svg>
-        {authUser && isAdmin ? 'Admin aktif' : 'Admin'}
-      </button>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            className="h-4 w-4"
+          >
+            <path
+              d="M10 2.5 4 5v4.3c0 3.8 2.6 6.7 6 8.2 3.4-1.5 6-4.4 6-8.2V5l-6-2.5Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M7.8 9.8a2.2 2.2 0 1 1 4.4 0v2.5H7.8V9.8Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+          </svg>
+          {authUser && isAdmin ? 'Admin aktif' : 'Admin'}
+        </button>
+      )}
 
       {isOpen && (
         <div
@@ -537,6 +541,7 @@ export function AdminAccess({
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-dialog-title"
+            data-lenis-prevent
             className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 text-left shadow-2xl sm:p-6"
           >
             <div className="mb-4 flex items-start justify-between gap-4">
@@ -894,8 +899,8 @@ export function Toast({ message, visible }) {
     <div
       role="status"
       aria-live="polite"
-      className={`safe-toast pointer-events-none fixed left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-[#231f20] px-4 py-2.5 text-center text-sm text-[#fbf8f1] shadow-lg transition-opacity duration-300 ${
-        visible ? 'opacity-100' : 'opacity-0'
+      className={`safe-toast pointer-events-none fixed left-1/2 z-[70] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-[#c6a567]/40 bg-[#264438] px-4 py-3 text-center text-sm font-medium leading-relaxed text-[#fbf8f1] shadow-xl transition-[opacity,transform] duration-300 ease-out ${
+        visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
       }`}
     >
       {message}
