@@ -130,6 +130,38 @@ export class DinnerPartyRepository {
     return data
   }
 
+  async resetShared(revision) {
+    const { data, error } = await this.client.rpc(
+      'reset_christmas_dinner_session',
+      { p_expected_revision: revision },
+    )
+
+    if (error) {
+      if (
+        error.code === 'PGRST202' ||
+        /could not find the function .*reset_christmas_dinner_session.*schema cache/i.test(
+          error.message || '',
+        )
+      ) {
+        throw new Error(
+          'Fungsi reset Supabase belum tersedia. Jalankan migration 20261211000006_atomic_reset_dinner_session.sql.',
+        )
+      }
+      throw error
+    }
+
+    const row = Array.isArray(data) ? data[0] : null
+    if (!row) throw new SessionConflictError()
+    if (!row.state || !Number.isSafeInteger(row.revision)) {
+      throw new Error('Supabase tidak mengembalikan state reset yang valid.')
+    }
+
+    return {
+      session: new DinnerPartySession(row.state),
+      revision: row.revision,
+    }
+  }
+
   watchShared(onSession, onStatus) {
     const channel = this.client
       .channel('christmas-dinner-session')

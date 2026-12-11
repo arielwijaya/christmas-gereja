@@ -399,12 +399,7 @@ export function useDinnerParty() {
     const resetTask = saveQueueRef.current.then(async () => {
       if (generation !== saveGenerationRef.current) return null
 
-      const nextSession = sessionRef.current.reset()
-      const revision = await dinnerPartyRepository.saveShared(
-        nextSession,
-        revisionRef.current,
-      )
-      return { nextSession, revision }
+      return dinnerPartyRepository.resetShared(revisionRef.current)
     })
     saveQueueRef.current = resetTask.then(
       () => undefined,
@@ -427,9 +422,9 @@ export function useDinnerParty() {
 
       saveGenerationRef.current += 1
       revisionRef.current = result.revision
-      persistedSessionRef.current = JSON.stringify(result.nextSession)
-      sessionRef.current = result.nextSession
-      setSession(result.nextSession)
+      persistedSessionRef.current = JSON.stringify(result.session)
+      sessionRef.current = result.session
+      setSession(result.session)
       setSyncStatus('connected')
       showToast('Sesi berhasil direset dan disinkronkan ke Supabase.')
     } catch (error) {
