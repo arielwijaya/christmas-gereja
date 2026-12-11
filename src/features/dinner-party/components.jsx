@@ -224,14 +224,6 @@ export function SessionControls({
 
         <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
           {canManage && (
-            <ActionButton
-              className="w-full justify-center sm:w-auto"
-              onClick={onRandomGuest}
-            >
-              Acak Nama
-            </ActionButton>
-          )}
-          {canManage && (
             <div
               className="relative col-span-2 sm:col-span-1"
               onBlur={(event) => {
@@ -278,6 +270,16 @@ export function SessionControls({
                   id="admin-actions-menu"
                   className="absolute right-0 z-30 mt-2 grid min-w-[14rem] gap-1 rounded-md border border-[#e6dac1] bg-[#fbf8f1] p-1.5 shadow-xl"
                 >
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-3 py-2 text-left text-sm text-[#5e564a] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#264438]"
+                    onClick={() => {
+                      setAdminMenuOpen(false)
+                      onRandomGuest()
+                    }}
+                  >
+                    Acak Nama
+                  </button>
                   <button
                     type="button"
                     className="w-full rounded-md px-3 py-2 text-left text-sm text-[#5e564a] transition hover:bg-[#f7f1e3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#264438]"
@@ -385,7 +387,7 @@ function GuestPrizeManager({
   return (
     <>
       <div
-        className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#231f20]/45 p-4"
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#231f20]/45 p-2 sm:p-4"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) onClose()
         }}
@@ -395,13 +397,13 @@ function GuestPrizeManager({
           aria-modal="true"
           aria-labelledby="guest-prize-manager-title"
           data-lenis-prevent
-          className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-5 shadow-2xl sm:p-6"
+          className="max-h-[90dvh] w-full min-w-0 max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-[#e6dac1] bg-[#fbf8f1] p-4 shadow-2xl sm:p-6"
         >
           <div className="mb-5 flex items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <h2
                 id="guest-prize-manager-title"
-                className="font-serif-display text-xl font-semibold text-[#264438] sm:text-2xl"
+                className="font-serif-display break-words text-xl font-semibold text-[#264438] sm:text-2xl"
               >
                 Kelola Peserta &amp; Nomor Hadiah
               </h2>
@@ -419,12 +421,15 @@ function GuestPrizeManager({
             </button>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-          <section>
+          <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <section className="min-w-0">
             <h3 className="mb-3 text-sm font-semibold text-[#264438]">
               Peserta ({session.guests.length})
             </h3>
-            <form onSubmit={submitGuest} className="mb-3 flex gap-2">
+            <form
+              onSubmit={submitGuest}
+              className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+            >
               <input
                 type="text"
                 required
@@ -433,20 +438,25 @@ function GuestPrizeManager({
                 onChange={(event) => setGuestName(event.target.value)}
                 placeholder="Nama peserta baru"
                 aria-label="Nama peserta baru"
-                className="min-h-11 min-w-0 flex-1 rounded-md border border-[#d9ccb2] bg-white px-3 text-sm outline-none focus:border-[#264438]"
+                className="min-h-11 min-w-0 w-full rounded-md border border-[#d9ccb2] bg-white px-3 text-sm outline-none focus:border-[#264438]"
               />
-              <ActionButton type="submit">Tambah</ActionButton>
+              <ActionButton
+                type="submit"
+                className="w-full justify-center sm:w-auto"
+              >
+                Tambah
+              </ActionButton>
             </form>
 
             <ul className="max-h-56 space-y-2 overflow-y-auto overscroll-contain">
               {session.guests.map((name) => (
                 <li
                   key={name}
-                  className="flex flex-wrap items-center gap-2 rounded-md border border-[#e6dac1] bg-white/80 p-2"
+                  className="grid min-w-0 gap-2 rounded-md border border-[#e6dac1] bg-white/80 p-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
                 >
                   {editingGuest?.current === name ? (
                     <form
-                      className="flex min-w-0 flex-1 gap-2"
+                      className="col-span-full grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
                       onSubmit={(event) => {
                         event.preventDefault()
                         if (onRenameGuest(name, editingGuest.next)) setEditingGuest(null)
@@ -462,11 +472,17 @@ function GuestPrizeManager({
                           setEditingGuest({ current: name, next: event.target.value })
                         }
                         aria-label={`Ubah nama ${name}`}
-                        className="min-h-10 min-w-0 flex-1 rounded-md border border-[#d9ccb2] bg-white px-2 text-sm outline-none focus:border-[#264438]"
+                        className="min-h-10 min-w-0 w-full rounded-md border border-[#d9ccb2] bg-white px-2 text-sm outline-none focus:border-[#264438]"
                       />
-                      <ActionButton type="submit">Simpan</ActionButton>
+                      <ActionButton
+                        type="submit"
+                        className="w-full justify-center sm:w-auto"
+                      >
+                        Simpan
+                      </ActionButton>
                       <ActionButton
                         variant="outline"
+                        className="w-full justify-center sm:w-auto"
                         onClick={() => setEditingGuest(null)}
                       >
                         Batal
@@ -474,7 +490,7 @@ function GuestPrizeManager({
                     </form>
                   ) : (
                     <>
-                      <span className="min-w-0 flex-1 break-words text-sm text-[#231f20]">
+                      <span className="min-w-0 break-words text-sm text-[#231f20]">
                         {name}
                         {session.completedGuests[name] && (
                           <span className="ml-1 text-xs text-[#264438]">
@@ -482,18 +498,22 @@ function GuestPrizeManager({
                           </span>
                         )}
                       </span>
-                      <ActionButton
-                        variant="outline"
-                        onClick={() => setEditingGuest({ current: name, next: name })}
-                      >
-                        Ubah
-                      </ActionButton>
-                      <ActionButton
-                        variant="outline"
-                        onClick={() => removeGuest(name)}
-                      >
-                        Hapus
-                      </ActionButton>
+                      <div className="grid grid-cols-2 gap-2 sm:contents">
+                        <ActionButton
+                          variant="outline"
+                          className="w-full justify-center sm:w-auto"
+                          onClick={() => setEditingGuest({ current: name, next: name })}
+                        >
+                          Ubah
+                        </ActionButton>
+                        <ActionButton
+                          variant="outline"
+                          className="w-full justify-center sm:w-auto"
+                          onClick={() => removeGuest(name)}
+                        >
+                          Hapus
+                        </ActionButton>
+                      </div>
                     </>
                   )}
                 </li>
@@ -501,11 +521,14 @@ function GuestPrizeManager({
             </ul>
           </section>
 
-          <section>
+          <section className="min-w-0">
             <h3 className="mb-3 text-sm font-semibold text-[#264438]">
               Nomor hadiah ({session.prizeNumbers.length})
             </h3>
-            <form onSubmit={submitPrize} className="mb-3 flex gap-2">
+            <form
+              onSubmit={submitPrize}
+              className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+            >
               <input
                 type="number"
                 min="1"
@@ -515,9 +538,14 @@ function GuestPrizeManager({
                 onChange={(event) => setPrizeNumber(event.target.value)}
                 placeholder="Nomor baru"
                 aria-label="Nomor hadiah baru"
-                className="min-h-11 min-w-0 flex-1 rounded-md border border-[#d9ccb2] bg-white px-3 text-sm outline-none focus:border-[#264438]"
+                className="min-h-11 min-w-0 w-full rounded-md border border-[#d9ccb2] bg-white px-3 text-sm outline-none focus:border-[#264438]"
               />
-              <ActionButton type="submit">Tambah</ActionButton>
+              <ActionButton
+                type="submit"
+                className="w-full justify-center sm:w-auto"
+              >
+                Tambah
+              </ActionButton>
             </form>
 
             <ul className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
