@@ -22,13 +22,19 @@ variables; never use a secret/service-role key here.
    `supabase/migrations/20261211000000_shared_dinner_session.sql`, then
    `supabase/migrations/20261211000001_manage_guests_and_prizes.sql`, then
    `supabase/migrations/20261211000002_ensure_shared_dinner_session.sql`, then
-   `supabase/migrations/20261211000003_relational_dinner_data.sql`. The
-   migrations do not seed demo participants or prize numbers. The third
+   `supabase/migrations/20261211000003_relational_dinner_data.sql`, then
+   `supabase/migrations/20261211000004_fix_reset_delete_guard.sql`, then
+   `supabase/migrations/20261211000005_restore_guest_and_prize_list.sql`. The
+   first four migrations do not seed participants or prize numbers. The third
    safely recreates an empty session if its row is missing; if the row and its
    history were deleted, it cannot recover that deleted history. The fourth
    copies the existing session into relational tables without replacing its
-   data. If the first three migrations were already applied, run only the
-   fourth migration.
+   data. The fifth fixes reset synchronization to comply with Supabase's
+   requirement for explicit `WHERE` clauses on deletes. The sixth restores the
+   14-person list from the earlier project version and prize numbers 1–14,
+   adding only records that are not already present. If the first four
+   migrations were already applied, run the fifth and sixth migrations in
+   order. If the first five were already applied, run only the sixth migration.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 

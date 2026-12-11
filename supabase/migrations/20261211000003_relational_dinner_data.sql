@@ -59,9 +59,9 @@ begin
     raise exception 'Dinner session state has an invalid data shape.';
   end if;
 
-  delete from public.christmas_dinner_completed_guests;
-  delete from public.christmas_dinner_used_questions;
-  delete from public.christmas_dinner_used_prizes;
+  delete from public.christmas_dinner_completed_guests where true;
+  delete from public.christmas_dinner_used_questions where true;
+  delete from public.christmas_dinner_used_prizes where true;
 
   delete from public.christmas_dinner_guests as existing
   where not exists (

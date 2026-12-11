@@ -11,6 +11,8 @@ const QUESTION_SHUFFLE_TICKS = 10
 const QUESTION_SHUFFLE_INTERVAL = 65
 const PRIZE_SHUFFLE_TICKS = 12
 const PRIZE_SHUFFLE_INTERVAL = 70
+const REALTIME_CONNECTION_ERROR =
+  'Koneksi realtime Supabase terputus. Coba muat ulang halaman.'
 
 export function useDinnerParty() {
   const [session, setSession] = useState(() =>
@@ -67,9 +69,12 @@ export function useDinnerParty() {
         if (!active) return
         if (status === 'SUBSCRIBED') {
           setSyncStatus((current) => (current === 'saving' ? current : 'connected'))
+          setSyncError((current) =>
+            current === REALTIME_CONNECTION_ERROR ? '' : current,
+          )
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           setSyncStatus('error')
-          setSyncError('Koneksi realtime Supabase terputus. Coba muat ulang halaman.')
+          setSyncError(REALTIME_CONNECTION_ERROR)
         }
       },
     )
@@ -451,8 +456,9 @@ export function useDinnerParty() {
         }
       } else {
         setSyncStatus('error')
-        setSyncError(error.message || 'Tidak dapat mereset sesi bersama.')
-        showToast('Reset gagal disimpan ke Supabase. Sesi belum diubah.')
+        const message = error.message || 'Tidak dapat mereset sesi bersama.'
+        setSyncError(message)
+        showToast(`Reset gagal: ${message}`)
       }
     } finally {
       resetPendingRef.current = false
