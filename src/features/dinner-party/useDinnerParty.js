@@ -43,6 +43,8 @@ export function useDinnerParty() {
   const persistedSessionRef = useRef(JSON.stringify(session))
   const saveQueueRef = useRef(Promise.resolve())
   const saveGenerationRef = useRef(0)
+  const resetPendingRef = useRef(false)
+  const sessionRef = useRef(session)
   const canManage = !dinnerPartyRepository.isCloudEnabled || isAdmin
 
   useEffect(() => {
@@ -138,6 +140,10 @@ export function useDinnerParty() {
   }, [authUser])
 
   useEffect(() => {
+    sessionRef.current = session
+  }, [session])
+
+  useEffect(() => {
     if (!isReady) return
 
     const serializedSession = JSON.stringify(session)
@@ -151,7 +157,6 @@ export function useDinnerParty() {
 
     if (!sharedLoaded || !isAdmin || revisionRef.current === null) return
 
-    persistedSessionRef.current = serializedSession
     setSyncStatus('saving')
     setSyncError('')
 
@@ -164,7 +169,10 @@ export function useDinnerParty() {
           session,
           revisionRef.current,
         )
-        revisionRef.current = revision
+        if (revisionRef.current === null || revision >= revisionRef.current) {
+          revisionRef.current = revision
+          persistedSessionRef.current = serializedSession
+        }
         return revision
       } catch (error) {
         if (generation !== saveGenerationRef.current) return null
@@ -178,9 +186,12 @@ export function useDinnerParty() {
         saveGenerationRef.current += 1
         try {
           const latest = await dinnerPartyRepository.loadShared()
-          revisionRef.current = latest.revision
-          persistedSessionRef.current = JSON.stringify(latest.session)
-          setSession(latest.session)
+          if (revisionRef.current === null || latest.revision >= revisionRef.current) {
+            revisionRef.current = latest.revision
+            persistedSessionRef.current = JSON.stringify(latest.session)
+            sessionRef.current = latest.session
+            setSession(latest.session)
+          }
           setSyncStatus('connected')
         } catch (loadError) {
           console.error('Tidak dapat memuat ulang sesi bersama.', loadError)
@@ -216,6 +227,10 @@ export function useDinnerParty() {
 
   function selectGuest(name) {
     if (!canManage) return
+    if (resetPendingRef.current) {
+      showToast('Tunggu reset sesi selesai disinkronkan.')
+      return
+    }
     if (shufflingRef.current) return
 
     setSession((current) => current.selectGuest(name))
@@ -228,7 +243,12 @@ export function useDinnerParty() {
   }
 
   function drawRandomQuestion() {
-    if (!canManage || !session.selectedGuest || shufflingRef.current) return
+    if (
+      !canManage ||
+      resetPendingRef.current ||
+      !session.selectedGuest ||
+      shufflingRef.current
+    ) return
 
     const pool = session.availableQuestions
     if (pool.length === 0) {
@@ -265,7 +285,7 @@ export function useDinnerParty() {
   }
 
   function drawPrizeForGuest() {
-    if (!canManage) return
+    if (!canManage || resetPendingRef.current) return
     const question = session.currentQuestion
     const guest = session.selectedGuest
     if (!guest || !question || shufflingRef.current) return
@@ -318,6 +338,10 @@ export function useDinnerParty() {
 
   function chooseRandomGuest() {
     if (!canManage) return
+    if (resetPendingRef.current) {
+      showToast('Tunggu reset sesi selesai disinkronkan.')
+      return
+    }
     if (shufflingRef.current) return
 
     if (session.guests.length === 0) {
@@ -330,16 +354,99 @@ export function useDinnerParty() {
     showToast(`Giliran acak: ${nextSession.selectedGuest}`)
   }
 
-  function resetSession() {
-    if (!canManage) return
+  async function resetSession() {
+    if (!canManage || resetPendingRef.current) return
     if (shufflingRef.current) return
 
-    setSession((current) => current.reset())
-    showToast('Sesi direset ke awal.')
+    if (!dinnerPartyRepository.isCloudEnabled) {
+      setSession((current) => current.reset())
+      showToast('Sesi berhasil direset.')
+      return
+    }
+
+    if (!sharedLoaded || !isAdmin || revisionRef.current === null) {
+      showToast('Sesi belum siap disinkronkan. Reset tidak dilakukan.')
+      return
+    }
+
+    resetPendingRef.current = true
+    setSyncStatus('saving')
+    setSyncError('')
+    const generation = saveGenerationRef.current
+    const resetTask = saveQueueRef.current.then(async () => {
+      if (generation !== saveGenerationRef.current) return null
+
+      const nextSession = sessionRef.current.reset()
+      const revision = await dinnerPartyRepository.saveShared(
+        nextSession,
+        revisionRef.current,
+      )
+      return { nextSession, revision }
+    })
+    saveQueueRef.current = resetTask.then(
+      () => undefined,
+      () => undefined,
+    )
+
+    try {
+      const result = await resetTask
+      if (!result || generation !== saveGenerationRef.current) {
+        showToast('Sesi berubah di perangkat lain. Data terbaru dimuat; ulangi reset.')
+        return
+      }
+
+      if (revisionRef.current !== null && revisionRef.current > result.revision) {
+        saveGenerationRef.current += 1
+        setSyncStatus('connected')
+        showToast('Reset tersimpan, tetapi sesi sudah diperbarui dari perangkat lain.')
+        return
+      }
+
+      saveGenerationRef.current += 1
+      revisionRef.current = result.revision
+      persistedSessionRef.current = JSON.stringify(result.nextSession)
+      sessionRef.current = result.nextSession
+      setSession(result.nextSession)
+      setSyncStatus('connected')
+      showToast('Sesi berhasil direset dan disinkronkan ke Supabase.')
+    } catch (error) {
+      if (generation !== saveGenerationRef.current) return
+
+      console.error('Tidak dapat mereset sesi bersama di Supabase.', error)
+      if (error instanceof SessionConflictError) {
+        saveGenerationRef.current += 1
+        try {
+          const latest = await dinnerPartyRepository.loadShared()
+          if (revisionRef.current === null || latest.revision >= revisionRef.current) {
+            revisionRef.current = latest.revision
+            persistedSessionRef.current = JSON.stringify(latest.session)
+            sessionRef.current = latest.session
+            setSession(latest.session)
+          }
+          setSyncStatus('connected')
+          showToast('Sesi berubah di perangkat lain. Data terbaru dimuat; ulangi reset.')
+        } catch (loadError) {
+          console.error('Tidak dapat memuat ulang sesi bersama setelah reset gagal.', loadError)
+          setSyncStatus('error')
+          setSyncError(loadError.message || 'Tidak dapat memuat ulang sesi bersama.')
+          showToast('Reset gagal. Koneksi Supabase bermasalah; coba lagi.')
+        }
+      } else {
+        setSyncStatus('error')
+        setSyncError(error.message || 'Tidak dapat mereset sesi bersama.')
+        showToast('Reset gagal disimpan ke Supabase. Sesi belum diubah.')
+      }
+    } finally {
+      resetPendingRef.current = false
+    }
   }
 
   function applySessionChange(change, successMessage) {
     if (!canManage) return false
+    if (resetPendingRef.current) {
+      showToast('Tunggu reset sesi selesai disinkronkan.')
+      return false
+    }
 
     try {
       setSession(change(session))

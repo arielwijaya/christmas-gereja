@@ -64,16 +64,28 @@ test('supports prize number CRUD while protecting numbers already drawn', () => 
 
 test('reset preserves the managed guest and prize lists', () => {
   const session = new DinnerPartySession({
+    selectedGuest: 'Ari',
+    currentQuestionId: QUESTIONS[0].id,
     guests: ['Ari'],
     prizeNumbers: [7, 9],
     usedQuestionIds: [1, 2],
     usedPrizeNumbers: [7],
+    completedGuests: {
+      Ari: {
+        questionId: QUESTIONS[0].id,
+        questionText: QUESTIONS[0].text,
+        prizeNumber: 7,
+      },
+    },
   })
 
   const reset = session.reset()
 
+  assert.equal(reset.selectedGuest, null)
+  assert.equal(reset.currentQuestionId, null)
   assert.deepEqual(reset.guests, ['Ari'])
   assert.deepEqual(reset.prizeNumbers, [7, 9])
   assert.deepEqual(reset.usedQuestionIds, [])
   assert.deepEqual(reset.usedPrizeNumbers, [])
+  assert.deepEqual(reset.completedGuests, {})
 })

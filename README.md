@@ -50,7 +50,9 @@ shared session state, so changes follow the same RLS and realtime rules.
 Questions remain in `src/features/dinner-party/data.js`: each question appears
 once per rotation, and the next draw starts a fresh rotation after every
 question has appeared. Resetting the session clears draw/history state but
-keeps the managed lists.
+keeps the managed lists. With Supabase, the reset is shown as complete only
+after its revision-checked save succeeds; conflicts load the latest shared
+session instead of leaving an unsaved reset visible.
 
 The admin sign-in entry is not linked from the public page. Open `/manage`
 directly to sign in. This hidden entry is only a UI choice, not a security
