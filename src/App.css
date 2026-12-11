@@ -1,0 +1,119 @@
+:root {
+  --cream: #fbf8f1;
+  --gold-soft: #e2d1ae;
+  --ink: #231f20;
+
+  color: var(--ink);
+  background-color: var(--cream);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  width: 100%;
+  background-color: var(--cream);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(198, 165, 103, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 88% 85%, rgba(38, 68, 56, 0.06) 0%, transparent 42%);
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+@supports (min-height: 100svh) {
+  .app-shell {
+    min-height: 100svh;
+  }
+}
+
+@supports (min-height: 100dvh) {
+  .app-shell {
+    min-height: 100dvh;
+  }
+}
+
+.page-header {
+  padding-top: calc(1.75rem + env(safe-area-inset-top, 0px));
+}
+
+.page-gutter {
+  padding-inline:
+    max(1rem, env(safe-area-inset-left, 0px))
+    max(1rem, env(safe-area-inset-right, 0px));
+}
+
+.page-main {
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+
+.safe-toast {
+  bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.font-serif-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-script {
+  font-family: 'Great Vibes', cursive;
+}
+
+.card-paper {
+  border: 1px solid var(--gold-soft);
+  background: linear-gradient(160deg, #fffdf9 0%, #f9f4e8 100%);
+  box-shadow: 0 12px 35px -12px rgba(45, 34, 15, 0.12);
+}
+
+.gold-inner-frame {
+  border: 1px solid rgba(198, 165, 103, 0.55);
+}
+
+@keyframes revealPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-reveal {
+  animation: revealPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gentlePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.shuffling {
+  animation: gentlePulse 0.3s ease-in-out infinite;
+}

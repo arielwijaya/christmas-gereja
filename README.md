@@ -1,0 +1,77 @@
+# Christmas Dinner Party 2026
+
+React app for the Christmas Dinner question cards and prize draw.
+
+## Development
+
+```sh
+npm install
+npm run dev
+```
+
+Without Supabase environment variables, the app uses local storage for local
+development. To use the shared session, copy `.env.example` to `.env.local` and
+set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project.
+Only the public anon/publishable key belongs in frontend variables; never use
+the service-role key here.
+
+## Supabase setup
+
+1. Create a Supabase project and run
+   `supabase/migrations/20261211000000_shared_dinner_session.sql` in the SQL
+   Editor.
+2. Create an admin user in **Authentication → Users** using email/password.
+3. Add that user's UUID to the admin allowlist in the SQL Editor:
+
+   ```sql
+   insert into public.christmas_dinner_admins (user_id)
+   select id
+   from auth.users
+   where email = 'admin@example.com'
+   on conflict (user_id) do nothing;
+   ```
+
+4. Set the Supabase project's **Site URL** and allowed redirect URLs for your
+   local development URL and deployed Vercel domain.
+5. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for every
+   deployment environment, then redeploy.
+
+Visitors can read the shared session and receive realtime updates. Only users
+listed in `christmas_dinner_admins` can update it. Updates use a database
+revision check so simultaneous admin edits do not silently overwrite each
+other. The app does not need or use a service-role key.
+
+## Production security checklist
+
+- Disable public sign-ups in Supabase Auth; create admin accounts yourself and
+  add only their user IDs to `christmas_dinner_admins`.
+- Use a unique, strong admin password and enable MFA for admin accounts when
+  available. Restrict Auth redirect URLs to the actual local and production
+  origins.
+- Keep `.env` and all private credentials out of source control. The Vite
+  Supabase URL and anon/publishable key are public browser config; never expose
+  a service-role key. Rotate any credential that may have been published.
+- `vercel.json` applies a production Content Security Policy and browser
+  security headers. The policy permits Google Fonts and the standard
+  `*.supabase.co` project endpoints; update it deliberately if those services
+  or domains change.
+- Run `npm audit` regularly and update dependencies after reviewing release
+  notes. No security checklist can guarantee protection from every present or
+  future attack.
+
+## Validation
+
+```sh
+npm run build
+npm run lint
+```
+
+When Supabase is configured, the session is shared and synchronized in realtime.
+Otherwise, it is saved in browser local storage. Smooth scrolling is provided by
+Lenis and driven by the GSAP ticker. Confetti is loaded only when a prize is
+drawn.
+
+Session rules live in the `DinnerPartySession` model, browser persistence is
+handled by `DinnerPartyRepository`, and React state/timers are coordinated by
+`useDinnerParty`. Shared UI pieces are exported from the dinner-party
+`components.jsx` module.
