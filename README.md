@@ -28,7 +28,8 @@ variables; never use a secret/service-role key here.
    `supabase/migrations/20261211000006_atomic_reset_dinner_session.sql`, then
    `supabase/migrations/20261211000007_guest_session_actions.sql`, then
    `supabase/migrations/20261211000008_admin_question_draw.sql`, then
-   `supabase/migrations/20261211000009_guest_question_draw.sql`. The
+   `supabase/migrations/20261211000009_guest_question_draw.sql`, then
+   `supabase/migrations/20261211000010_fix_guest_action_rpc.sql`. The
    first four migrations do not seed participants or prize numbers. The third
    safely recreates an empty session if its row is missing; if the row and its
    history were deleted, it cannot recover that deleted history. The fourth
@@ -43,12 +44,15 @@ variables; never use a secret/service-role key here.
    that question draws use a restricted RPC. The tenth allows guests to draw
    questions through that RPC while keeping random-name selection and session
    management admin-only; it also hides the question button after a guest's
-   turn is complete. If the first four migrations were already applied, run
-   migrations five through ten in order. If the first five were applied, run
-   migrations six through ten. If the first six were applied, run migrations
-   seven through ten. If the first seven were applied, run migrations eight
-   through ten. If the first eight were applied, run migrations nine and ten.
-   If the first nine were applied, run only the tenth migration.
+   turn is complete. The eleventh makes the guest-action RPC self-contained so
+   it does not depend on a function rename from the ninth migration. If the
+   first four migrations were already applied, run migrations five through
+   eleven in order. If the first five were applied, run migrations six
+   through eleven. If the first six were applied, run migrations seven
+   through eleven. If the first seven were applied, run migrations eight
+   through eleven. If the first eight were applied, run migrations nine
+   through eleven. If the first nine were applied, run migrations ten and
+   eleven. If the first ten were applied, run only the eleventh migration.
 2. Create an admin user in **Authentication → Users** using email/password.
 3. Add that user's UUID to the admin allowlist in the SQL Editor:
 
